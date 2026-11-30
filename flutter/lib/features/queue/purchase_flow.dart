@@ -54,6 +54,8 @@ Future<void> startPurchase(
   final choice = await showModalBottomSheet<PaymentChoice>(
     context: context,
     showDragHandle: true,
+    // Grows with large text instead of overflowing; the sheet scrolls.
+    isScrollControlled: true,
     builder: (_) => const PaymentChoiceSheet(),
   );
   if (choice == PaymentChoice.jawwal) {
@@ -79,13 +81,15 @@ void _openReceipt(
   NavigatorState navigator,
   QueueController controller,
   DemoUser currentUser,
-  String purchaseId,
-) => navigator.push(
+  String purchaseId, {
+  String? notice,
+}) => navigator.push(
   MaterialPageRoute(
     builder: (_) => ConfirmationScreen(
       controller: controller,
       purchaseId: purchaseId,
       currentUser: currentUser,
+      notice: notice,
     ),
   ),
 );
@@ -109,8 +113,13 @@ Future<PurchaseModel?> _reserve(
     final existing = await controller.blockingPurchaseFor(currentUser.id, date);
     if (existing != null) {
       final sameStore = existing.storeId == storeId;
-      say(
-        sameStore
+      // Said on the receipt itself, not in a SnackBar over its actions.
+      _openReceipt(
+        navigator,
+        controller,
+        currentUser,
+        existing.id,
+        notice: sameStore
             ? Strings.dailyLimitReached
             : Strings.dailyLimitReachedOtherStore(
                 existing.storeName ??
@@ -118,7 +127,6 @@ Future<PurchaseModel?> _reserve(
                     '',
               ),
       );
-      _openReceipt(navigator, controller, currentUser, existing.id);
       return null;
     }
   } on BackendUnavailableException {
@@ -147,7 +155,7 @@ class PaymentChoiceSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.lg,
           0,

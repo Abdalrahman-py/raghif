@@ -145,7 +145,16 @@ class Strings {
   static const guestHow2 = 'احجز دورك من البيت';
   static const guestHow3 = 'استلم رغيفك عند إشعارك، بلا ازدحام';
 
-  static String postponedFrom(String date) => 'تم تأجيله من يوم $date';
+  /// Wraps an id or `YYYY-MM-DD` date in a left-to-right isolate, so the Arabic
+  /// line around it does not reorder its digits ("2026-11-22", not "22-11-2026").
+  static String ltr(String value) => '\u2066$value\u2069';
+
+  static String postponedFrom(String date) => 'تم تأجيله من يوم ${ltr(date)}';
+  static String postponeCurrentDate(String date) =>
+      'الموعد الحالي: ${ltr(date)}';
+  static String postponeNewDate(String date) => 'الموعد الجديد: ${ltr(date)}';
+  static String upcomingBookingOn(String date) =>
+      'حجزك القادم بتاريخ ${ltr(date)}. انتظر إشعار المخبز في موعد الحجز.';
 
   // Wallet verification (the buyer's proof of account)
   static const walletVerifyTitle = 'تحقق من رقم جوال باي';
@@ -183,8 +192,7 @@ class Strings {
   static const retryButton = 'إعادة المحاولة';
 
   /// The bar across the top of the app (see ConnectivityBanner).
-  static const connectionOffline =
-      'لا يوجد اتصال بالإنترنت — تظهر آخر بيانات محفوظة';
+  static const connectionOffline = 'لا يوجد اتصال بالإنترنت';
   static const connectionRestored = 'عاد الاتصال بالإنترنت';
 
   /// Short badge form of [storeClosedLabel], for chips beside a store name.
@@ -216,7 +224,7 @@ class Strings {
   static const storeDetailsTitle = 'تفاصيل المخبز';
   static const myOrderTodayTitle = 'طلبي اليوم';
   static const showReceiptButton = 'اعرض وصل الاستلام';
-  static const reserveBagButton = 'احجز كيس خبز';
+  static const reserveBagButton = 'احجز ربطة';
   static const storeClosedLabel = 'المخبز مغلق حالياً';
 
   // Purchase
@@ -431,7 +439,7 @@ class Strings {
   static const buyerHomeTitle = 'طلبي';
   static const buyerHomeNoOrder = 'لا يوجد طلب اليوم';
   static const buyerHomeNoOrderHint =
-      'احجز كيس خبز من المخابز المتاحة، وسيظهر هنا حتى تستلمه.';
+      'احجز ربطة من المخابز المتاحة، وسيظهر هنا حتى تستلمه.';
   static const browseStoresButton = 'تصفح المخابز';
   static String buyerHomeBatch(int batch) => 'الدفعة رقم $batch';
 
