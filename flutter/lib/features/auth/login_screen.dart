@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../../core/input/digits_formatter.dart';
 import '../../core/i18n/strings.dart';
 import '../../core/support/support_contact.dart';
 import '../../core/theme/app_colors.dart';
@@ -351,12 +353,9 @@ class _LoginScreenState extends State<LoginScreen> {
             )
           else ...[
             Center(
-              child: Container(
-                padding: const EdgeInsets.all(14),
-                decoration: const BoxDecoration(
-                  color: AppColors.accentContainer,
-                  shape: BoxShape.circle,
-                ),
+              child: CircleAvatar(
+                radius: 40,
+                backgroundColor: Theme.of(context).colorScheme.primaryContainer,
                 child: SvgPicture.asset(
                   'assets/images/stitch_loaf.svg',
                   width: 52,
@@ -374,43 +373,36 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ],
           SizedBox(height: compact ? AppSpacing.md : AppSpacing.lg),
-          Container(
-            padding: EdgeInsets.all(compact ? AppSpacing.md : AppSpacing.lg),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(28),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.textPrimary.withValues(alpha: 0.04),
-                  blurRadius: 18,
-                  offset: const Offset(0, 6),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  title,
-                  textAlign: TextAlign.center,
-                  style: textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                if (_step != _Step.id) ...[
-                  const SizedBox(height: AppSpacing.xs),
+          // The theme's card (no hand-made shadow): one quiet surface.
+          Card(
+            margin: EdgeInsets.zero,
+            child: Padding(
+              padding: EdgeInsets.all(compact ? AppSpacing.md : AppSpacing.lg),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
                   Text(
-                    Strings.loginForId(_idController.text.trim()),
+                    title,
                     textAlign: TextAlign.center,
-                    style: textTheme.bodyLarge,
+                    style: textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
+                  if (_step != _Step.id) ...[
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      Strings.loginForId(_idController.text.trim()),
+                      textAlign: TextAlign.center,
+                      style: textTheme.bodyLarge,
+                    ),
+                  ],
+                  const SizedBox(height: AppSpacing.lg),
+                  switch (_step) {
+                    _Step.id => _idStep(isLoading),
+                    _Step.pin => _pinStep(isLoading),
+                  },
                 ],
-                const SizedBox(height: AppSpacing.lg),
-                switch (_step) {
-                  _Step.id => _idStep(isLoading),
-                  _Step.pin => _pinStep(isLoading),
-                },
-              ],
+              ),
             ),
           ),
         ],
@@ -448,13 +440,12 @@ class _LoginScreenState extends State<LoginScreen> {
           label: Strings.phoneLabel,
           child: TextField(
             controller: _idController,
-            readOnly: isLoading,
             autofocus: true,
             keyboardType: TextInputType.phone,
             textInputAction: TextInputAction.done,
             autofillHints: const [AutofillHints.telephoneNumber],
             inputFormatters: [
-              FilteringTextInputFormatter.digitsOnly,
+              AsciiDigitsFormatter(),
               LengthLimitingTextInputFormatter(10),
             ],
             onChanged: (_) => _clearErrors(),
@@ -497,14 +488,13 @@ class _LoginScreenState extends State<LoginScreen> {
           child: TextField(
             controller: _pinController,
             focusNode: _pinFocus,
-            readOnly: isLoading,
             autofocus: true,
             keyboardType: TextInputType.number,
             textInputAction: TextInputAction.done,
             obscureText: !_showPin,
             autofillHints: const [AutofillHints.password],
             inputFormatters: [
-              FilteringTextInputFormatter.digitsOnly,
+              AsciiDigitsFormatter(),
               LengthLimitingTextInputFormatter(4),
             ],
             // A complete PIN is a submitted PIN: nobody hunts for the button
