@@ -28,6 +28,7 @@ class ConfirmationScreen extends StatefulWidget {
     required this.purchaseId,
     required this.currentUser,
     this.notice,
+    this.embedded = false,
   });
 
   final QueueController controller;
@@ -38,6 +39,10 @@ class ConfirmationScreen extends StatefulWidget {
   /// today"). Shown inline under the headline: a SnackBar would sit on top of
   /// the pinned actions at the bottom of this screen.
   final String? notice;
+
+  /// Shown as the حجزي tab itself: no app bar of its own and no "back to
+  /// the stores" button, since the tab bar already does both.
+  final bool embedded;
 
   @override
   State<ConfirmationScreen> createState() => _ConfirmationScreenState();
@@ -72,7 +77,9 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
     final controller = widget.controller;
     final currentUser = widget.currentUser;
     return Scaffold(
-      appBar: AppBar(title: Text(Strings.confirmationTitle)),
+      appBar: widget.embedded
+          ? null
+          : AppBar(title: Text(Strings.confirmationTitle)),
       body: StreamBuilder<PurchaseModel?>(
         stream: _purchaseStream,
         initialData: controller.cachedPurchase(widget.purchaseId),
@@ -277,15 +284,17 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
                                         _shareQr(context, qrPayload),
                                   ),
                                 ),
-                                const SizedBox(width: AppSpacing.sm),
-                                Expanded(
-                                  child: PrimaryButton(
-                                    text: Strings.returnToStores,
-                                    onPressed: () => Navigator.of(
-                                      context,
-                                    ).popUntil((route) => route.isFirst),
+                                if (!widget.embedded) ...[
+                                  const SizedBox(width: AppSpacing.sm),
+                                  Expanded(
+                                    child: PrimaryButton(
+                                      text: Strings.returnToStores,
+                                      onPressed: () => Navigator.of(
+                                        context,
+                                      ).popUntil((route) => route.isFirst),
+                                    ),
                                   ),
-                                ),
+                                ],
                               ],
                             ),
                           ),

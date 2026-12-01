@@ -1,3 +1,5 @@
+import 'package:intl/intl.dart';
+
 /// Arabic-only app — no toggle, no second language. Every UI string funnels
 /// through this class so there's one place to fix wording instead of
 /// scattered literals per screen. Mirrors app/.../i18n/Strings.kt.
@@ -12,7 +14,7 @@ class Strings {
   static const loginAccountDisabled =
       'تم تعطيل هذا الحساب. تواصل مع الدعم لمعرفة السبب.';
   static const loginStoreArchived =
-      'هذا المخبز غير متاح حاليًا. تواصل مع الدعم.';
+      'نقطة التوزيع هذه غير متاحة حاليًا. تواصل مع الدعم.';
   static const loginOffline =
       'تعذّر الاتصال بالخادم. تحقق من الاتصال وحاول مرة أخرى.';
   static const loginIdTitle = 'تسجيل الدخول';
@@ -34,14 +36,14 @@ class Strings {
   static const deleteAccountFailed =
       'تعذّر حذف الحساب. تأكد من الاتصال بالإنترنت وحاول مرة أخرى.';
   static const deleteAccountBody =
-      'حسابات أصحاب المخابز يحذفها الدعم. راسلنا على واتساب: $supportWhatsapp من رقم جوالك المسجّل مع ذكر اسمك، وسنتحقق منك ثم ننفّذ الطلب.';
+      'حسابات أصحاب نقاط التوزيع يحذفها الدعم. راسلنا على واتساب: $supportWhatsapp من رقم جوالك المسجّل مع ذكر اسمك، وسنتحقق منك ثم ننفّذ الطلب.';
   static const ownerViaSupport =
-      'هل أنت صاحب مخبز؟ راسل الدعم على واتساب: $supportWhatsapp لإضافة مخبزك.';
+      'هل أنت صاحب نقطة توزيع؟ راسل الدعم على واتساب: $supportWhatsapp لإضافة نقطة التوزيع الخاصة بك.';
   static const contactSupportWhatsapp = 'تواصل مع الدعم على واتساب';
-  static const ownerQuestion = 'صاحب مخبز؟';
+  static const ownerQuestion = 'صاحب نقطة توزيع؟';
   static const ownerContactLink = 'تواصل معنا';
   static const ownerRequestMessage =
-      'مرحبًا، أنا صاحب مخبز وأرغب بإضافة مخبزي إلى تطبيق رغيف.';
+      'مرحبًا، أنا صاحب نقطة توزيع وأرغب بإضافتها إلى تطبيق رغيف.';
   static const supportMessage = 'مرحبًا، أحتاج مساعدة في تطبيق رغيف.';
   static const forgotPinTitle = 'استعادة الرمز السري';
 
@@ -137,14 +139,40 @@ class Strings {
   static const guestBook = 'احجز رغيفك';
   static const guestStoresTitle = 'الأكثر طلبًا هذا الأسبوع';
   static const guestLoadError =
-      'تعذّر تحميل المخابز. تحقق من الاتصال وحاول مرة أخرى.';
+      'تعذّر تحميل نقاط التوزيع. تحقق من الاتصال وحاول مرة أخرى.';
   static const guestRetry = 'إعادة المحاولة';
-  static const guestNoStores = 'لا توجد مخابز معروضة الآن';
+  static const guestNoStores = 'لا توجد نقاط توزيع معروضة الآن';
   static String guestSummary(int stores, int bags) =>
-      '$stores مخبز متاح اليوم · $bags رغيف متبقٍ';
+      '${_count(stores, 'نقطة توزيع متاحة', 'نقطتا توزيع متاحتان', 'نقاط توزيع متاحة', 'نقطة توزيع متاحة', 'نقطة توزيع متاحة')}'
+      ' · '
+      '${_count(bags, 'رغيف متبقٍ', 'رغيفان متبقيان', 'أرغفة متبقية', 'رغيفًا متبقيًا', 'رغيفٍ متبقٍ')}';
+
+  /// Arabic count forms by CLDR rule (intl's `Intl.plural`): the dual drops the
+  /// digit, n % 100 in 3–10 takes the plural, 11–99 the singular accusative,
+  /// and the rest (100, 101, 200, 1000…) the singular genitive.
+  static String _count(
+    int n,
+    String one,
+    String two,
+    String few,
+    String many,
+    String other,
+  ) {
+    final digits = ltr('$n');
+    return Intl.plural(
+      n,
+      locale: 'ar',
+      one: '$digits $one',
+      two: two,
+      few: '$digits $few',
+      many: '$digits $many',
+      other: '$digits $other',
+    );
+  }
+
   static const guestSummaryNone = 'لا توجد أرغفة متاحة الآن';
   static const guestHowTitle = 'كيف يعمل رغيف؟';
-  static const guestHow1 = 'اختر المخبز الأقرب لك';
+  static const guestHow1 = 'اختر نقطة التوزيع الأقرب لك';
   static const guestHow2 = 'احجز دورك من البيت';
   static const guestHow3 = 'استلم رغيفك عند إشعارك، بلا ازدحام';
 
@@ -157,21 +185,21 @@ class Strings {
       'الموعد الحالي: ${ltr(date)}';
   static String postponeNewDate(String date) => 'الموعد الجديد: ${ltr(date)}';
   static String upcomingBookingOn(String date) =>
-      'حجزك القادم بتاريخ ${ltr(date)}. انتظر إشعار المخبز في موعد الحجز.';
+      'حجزك القادم بتاريخ ${ltr(date)}. انتظر إشعار نقطة التوزيع في موعد الحجز.';
 
   // Wallet verification (the buyer's proof of account)
   static const walletVerifyChangeNumber = 'تغيير الرقم';
 
   // Store list
-  static const storeListTitle = 'المخابز المتاحة';
+  static const storeListTitle = 'نقاط التوزيع المتاحة';
   static const todayLabel = 'اليوم';
-  static const noStores = 'لا توجد مخابز متاحة حالياً';
+  static const noStores = 'لا توجد نقاط توزيع متاحة حالياً';
   static const available = 'متوفر';
   static const soldOut = 'نفدت الكمية';
 
   /// Owner account with no store attached to it server-side.
   static const noStoreForOwner =
-      'لا يوجد مخبز مرتبط بهذا الحساب. تواصل مع المشرف لربط حسابك بمخبز.';
+      'لا توجد نقطة توزيع مرتبطة بهذا الحساب. تواصل مع المشرف لربط حسابك بنقطة توزيع.';
 
   /// Shown when a write couldn't reach the backend. Deliberately says the
   /// action did NOT happen: the server owns the bag count, so a failed
@@ -193,20 +221,23 @@ class Strings {
 
   /// Set by the administrator (not the owner's own open/closed switch).
   static const storePausedBadge = 'متوقف مؤقتًا';
-  static const storePausedLabel = 'المخبز متوقف مؤقتًا، حاول لاحقًا';
+  static const storePausedLabel = 'نقطة التوزيع متوقفة مؤقتًا، حاول لاحقًا';
   static const storeArchivedBadge = 'غير متاح';
   static String bagsRemaining(int remaining, int total) =>
       'المتبقي: $remaining من $total';
+  // One left-to-right isolate around the whole range: without it the dash and
+  // the two clock times reorder under RTL and "06:00 - 14:00" reads as
+  // "14:00 - 06:00".
   static String purchaseWindowRange(String openTime, String closeTime) =>
-      'وقت الشراء: $openTime - $closeTime';
+      'وقت الشراء: ${ltr('$openTime – $closeTime')}';
 
   // Store list — search, area filter, pinning, buyer context
-  static const storeSearchHint = 'ابحث باسم المخبز أو المنطقة';
+  static const storeSearchHint = 'ابحث باسم نقطة التوزيع أو المنطقة';
   static const areaAllLabel = 'كل المناطق';
-  static const noMatchingStores = 'لا يوجد مخبز مطابق';
+  static const noMatchingStores = 'لا توجد نقطة توزيع مطابقة';
   static const pinStore = 'تثبيت في الأعلى';
   static const unpinStore = 'إلغاء التثبيت';
-  static const myStoreBadge = 'مخبزي';
+  static const myStoreBadge = 'نقطتي';
   static const orderWaiting = 'بانتظار دورك';
   static const orderReady = 'جاهز للاستلام';
   static const orderCollected = 'تم الاستلام';
@@ -214,25 +245,24 @@ class Strings {
   static String lastPurchaseFrom(String when) => 'آخر شراء: $when';
 
   // Store details
-  static const storeDetailsTitle = 'تفاصيل المخبز';
+  static const storeDetailsTitle = 'تفاصيل نقطة التوزيع';
   static const myOrderTodayTitle = 'طلبي اليوم';
   static const showReceiptButton = 'اعرض وصل الاستلام';
   static const reserveBagButton = 'احجز ربطة';
   static const bookingOpensSoon = 'الحجز يُفتح قريبًا مع الدفع عبر جوال باي';
-  static const storeClosedLabel = 'المخبز مغلق حالياً';
+  static const storeClosedLabel = 'نقطة التوزيع مغلقة حالياً';
 
   // Purchase
   static const purchaseTitle = 'الشراء';
   static const priceLabel = 'السعر';
   static const priceValue = '3 شيكل';
-  static const dailyLimitReached = 'لقد قمت بالحجز من هذا المخبز اليوم';
+  static const dailyLimitReached = 'لقد قمت بالحجز من نقطة التوزيع هذه اليوم';
   static String dailyLimitReachedOtherStore(String storeName) {
     final name = storeName.trim();
     if (name.isEmpty) {
-      return 'لقد قمت بالحجز من مخبز آخر اليوم بالفعل';
+      return 'لقد قمت بالحجز من نقطة توزيع أخرى اليوم بالفعل';
     }
-    final prefix = name.startsWith('مخبز') ? '' : 'مخبز ';
-    return 'لقد قمت بالحجز من $prefix$name اليوم بالفعل';
+    return 'لقد قمت بالحجز من $name اليوم بالفعل';
   }
 
   static const viewOrder = 'عرض الطلب';
@@ -259,11 +289,11 @@ class Strings {
   static const estimatedTime = 'الوقت التقديري للجاهزية';
   static const statusNotified = 'خبزك جاهز!';
   static const batchReadyNotificationBody =
-      'حان دورك، توجه إلى المخبز لاستلام طلبك';
+      'حان دورك، توجه إلى نقطة التوزيع لاستلام طلبك';
   static const returnToStores = 'الرئيسية';
   static const receiptQrTitle = 'رمز استلام الطلب';
   static const receiptQrSubtitle =
-      'أظهر هذا الرمز لصاحب المخبز لتأكيد الاستلام';
+      'أظهر هذا الرمز لصاحب نقطة التوزيع لتأكيد الاستلام';
   static const shareQrButton = 'مشاركة';
   static const saveQrButton = 'حفظ';
   static const shareQrText = 'رمز استلام الخبز';
@@ -293,7 +323,7 @@ class Strings {
   static String historyNotCollected(int count) => 'لم يستلم: $count';
 
   // Owner dashboard
-  static const ownerDashboardTitle = 'لوحة صاحب المخبز';
+  static const ownerDashboardTitle = 'لوحة صاحب نقطة التوزيع';
   static const remainingLabel = 'المتبقي';
   static const purchaseWindowTimesLabel = 'أوقات الشراء';
   static const openTimeLabel = 'وقت البدء';
@@ -317,7 +347,7 @@ class Strings {
   static const savedSettingsSnack = 'تم حفظ إعدادات اليوم';
   static const purchaseWindowHint = 'وقت الشراء المعلن للزبائن:';
   static const windowOrderError = 'وقت الانتهاء يجب أن يكون بعد وقت البدء.';
-  static const storeOpenSwitchLabel = 'المخبز مفتوح للبيع الآن';
+  static const storeOpenSwitchLabel = 'نقطة التوزيع مفتوحة للبيع الآن';
   static const storeOpenOnHelper = 'الزبائن يستطيعون حجز كيس واحد اليوم.';
   static const storeOpenOffHelper =
       'الحجز متوقف — لن يتمكن الزبائن من الحجز حتى تعيد التشغيل.';
@@ -368,9 +398,9 @@ class Strings {
   static const scanNotFoundTitle = 'الطلب غير موجود على هذا الجهاز';
   static const scanNotFoundBody =
       'قد يكون هذا الرمز صادراً من جهاز آخر — لا توجد مزامنة بين الأجهزة في النسخة التجريبية';
-  static const scanWrongStoreTitle = 'هذا الرمز من مخبز آخر';
+  static const scanWrongStoreTitle = 'هذا الرمز من نقطة توزيع أخرى';
   static String scanWrongStoreBody(String storeName) =>
-      'هذا الرمز صادر من $storeName وليس من مخبزك';
+      'هذا الرمز صادر من $storeName وليس من نقطتك';
   static const scanCheckedInTitle = 'تم تأكيد الاستلام';
   static const scanCheckedInBody = 'تم تسليم الكيس وتسجيل وصول الزبون';
   static const scanAlreadyCollected = 'تم استلام هذا الطلب مسبقاً';
@@ -397,8 +427,8 @@ class Strings {
   static const buyerHomeTitle = 'طلبي';
   static const buyerHomeNoOrder = 'لا يوجد طلب اليوم';
   static const buyerHomeNoOrderHint =
-      'احجز ربطة من المخابز المتاحة، وسيظهر هنا حتى تستلمه.';
-  static const browseStoresButton = 'تصفح المخابز';
+      'احجز ربطة من نقاط التوزيع المتاحة، وسيظهر هنا حتى تستلمه.';
+  static const browseStoresButton = 'تصفح نقاط التوزيع';
   static String buyerHomeBatch(int batch) => 'الدفعة رقم $batch';
 
   // Owner queue & dashboard polish (walkthrough P1)
@@ -412,10 +442,10 @@ class Strings {
   static const logoutConfirmTitle = 'تسجيل الخروج؟';
   static const logoutConfirmBody =
       'ستحتاج إلى رقم الهاتف والرمز السري للدخول مرة أخرى.';
-  static const closeStoreConfirmTitle = 'إغلاق المخبز؟';
+  static const closeStoreConfirmTitle = 'إغلاق نقطة التوزيع؟';
   static const closeStoreConfirmBody =
-      'لن يتمكن الزبائن من حجز أي كيس حتى تفتح المخبز مرة أخرى.';
-  static const closeStoreConfirmAction = 'إغلاق المخبز';
+      'لن يتمكن الزبائن من حجز أي كيس حتى تفتح نقطة التوزيع مرة أخرى.';
+  static const closeStoreConfirmAction = 'إغلاق نقطة التوزيع';
   static String notifyOutstandingWarning(int count) =>
       'تنبيه: $count ممن نودي عليهم في دفعات سابقة لم يستلموا بعد.';
   static String lowStockWarning(int remaining) =>

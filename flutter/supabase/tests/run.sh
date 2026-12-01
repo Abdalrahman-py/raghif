@@ -32,4 +32,5 @@ psql < publish_hardening.sql
 psql < two_bookings.sql
 psql < delete_my_account.sql
 psql < booking_closed.sql
+psql < postpone_disabled.sql
 echo "SQL tests passed"

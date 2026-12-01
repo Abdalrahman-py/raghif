@@ -23,47 +23,48 @@ void main() {
     expect(PendingBooking.take(), isNull);
   });
 
-  testWidgets('a bakery chosen before signing up says booking opens with Jawwal Pay', (
-    tester,
-  ) async {
-    final harness = buildQueueHarness();
-    final bloc = AuthBloc(authRepository: FakeAuthRepository());
-    addTearDown(bloc.close);
-    await tester.pumpWidget(
-      BlocProvider.value(
-        value: bloc,
-        child: MaterialApp(
-          theme: AppTheme.light,
-          builder: (_, child) =>
-              Directionality(textDirection: TextDirection.rtl, child: child!),
-          home: BuyerShell(
-            controller: harness.controller,
-            openStoreId: seededStoreId,
-            currentUser: const CurrentUser(
-              id: seededBuyerId,
-              name: 'أحمد ناصر',
-              phone: '0599111111',
-              role: UserRole.buyer,
+  testWidgets(
+    'a bakery chosen before signing up says booking opens with Jawwal Pay',
+    (tester) async {
+      final harness = buildQueueHarness();
+      final bloc = AuthBloc(authRepository: FakeAuthRepository());
+      addTearDown(bloc.close);
+      await tester.pumpWidget(
+        BlocProvider.value(
+          value: bloc,
+          child: MaterialApp(
+            theme: AppTheme.light,
+            builder: (_, child) =>
+                Directionality(textDirection: TextDirection.rtl, child: child!),
+            home: BuyerShell(
+              controller: harness.controller,
+              openStoreId: seededStoreId,
+              currentUser: const CurrentUser(
+                id: seededBuyerId,
+                name: 'أحمد ناصر',
+                phone: '0599111111',
+                role: UserRole.buyer,
+              ),
+              notifications: FakeNotificationRepository(),
             ),
-            notifications: FakeNotificationRepository(),
           ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    // Booking is closed until Jawwal Pay: the buyer is told, nothing is
-    // reserved and no receipt opens.
-    expect(find.text(Strings.bookingOpensSoon), findsOneWidget);
-    expect(find.byType(ConfirmationScreen), findsNothing);
-    expect(
-      await harness.controller.blockingPurchaseFor(
-        seededBuyerId,
-        todayDateString(),
-      ),
-      isNull,
-    );
-  });
+      // Booking is closed until Jawwal Pay: the buyer is told, nothing is
+      // reserved and no receipt opens.
+      expect(find.text(Strings.bookingOpensSoon), findsOneWidget);
+      expect(find.byType(ConfirmationScreen), findsNothing);
+      expect(
+        await harness.controller.blockingPurchaseFor(
+          seededBuyerId,
+          todayDateString(),
+        ),
+        isNull,
+      );
+    },
+  );
 
   testWidgets('the home opens on "my bakeries" and "all" is one tap away', (
     tester,
@@ -98,7 +99,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Only the bakery bought from is listed, under the first (selected) chip.
-    final mine = find.widgetWithText(FilterChip, 'مخابزي');
+    final mine = find.widgetWithText(FilterChip, 'نقاطي');
     expect(tester.widget<FilterChip>(mine).selected, isTrue);
     expect(find.byType(BakeryCard), findsOneWidget);
 
@@ -150,14 +151,14 @@ void main() {
       await tester.pumpAndSettle();
       // New home: governorate filter chips and bakery cards, no pickers.
       expect(find.text('اختار المحافظة'), findsNothing);
-      expect(find.text('كل المخابز'), findsOneWidget);
+      expect(find.text('كل نقاط التوزيع'), findsOneWidget);
       expect(find.text('مخبز الرمال'), findsOneWidget);
       expect(find.text('مخبز الشاطئ'), findsOneWidget);
       await tester.tap(find.widgetWithText(FilterChip, 'غزة'));
       await tester.pumpAndSettle();
       expect(find.text('مخبز الرمال'), findsOneWidget);
       expect(find.text(Strings.reserveBagButton), findsWidgets);
-      expect(find.text('عرض المخبز'), findsWidgets);
+      expect(find.byType(BakeryCard), findsWidgets);
       // Search by name narrows the list and says so when nothing matches.
       await tester.enterText(find.byKey(const Key('store-search')), 'الرمال');
       await tester.pumpAndSettle();

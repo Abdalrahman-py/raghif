@@ -152,10 +152,6 @@ void main() {
       await show(
         BuyerHomeScreen(controller: harness.controller, currentUser: _buyer),
       );
-      await tester.scrollUntilVisible(
-        find.text(Strings.showReceiptButton),
-        150,
-      );
       await tester.pumpAndSettle();
       await shot('03_my_booking');
 

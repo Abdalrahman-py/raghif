@@ -7,6 +7,9 @@ reset role;
 -- Booking is closed in production (20261201160000_close_booking_until_jawwal_pay);
 -- this suite re-enables it only inside its own rolled-back transaction.
 grant execute on function public.reserve_bag(uuid, date) to authenticated;
+-- Postponement is off in production (20261201150000_disable_postponement);
+-- this suite re-enables it only inside its own rolled-back transaction.
+grant execute on function public.postpone_purchase(uuid) to authenticated;
 create function pg_temp.as_buyer(uid uuid) returns void language plpgsql as $$
 begin perform set_config('request.jwt.claim.sub', uid::text, true); execute 'set local role authenticated'; end $$;
 create function pg_temp.must_fail(stmt text, needle text) returns void language plpgsql as $$

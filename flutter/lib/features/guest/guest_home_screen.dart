@@ -7,6 +7,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/primary_button.dart';
+import '../../core/theme/status_colors.dart';
 import '../../core/widgets/status_chip.dart';
 import '../../domain/models/store_model.dart';
 import '../../domain/repositories/queue_repository.dart';
@@ -282,11 +283,25 @@ class _GuestHomeScreenState extends State<GuestHomeScreen> {
         ),
       ];
     }
+    // One surface with quiet rows instead of a stack of boxed cards: the list
+    // reads as a list, and each point takes two lines instead of three.
     return [
-      for (final store in stores) ...[
-        _StoreCard(store: store, onTap: () => _showStore(store)),
-        const SizedBox(height: AppSpacing.sm),
-      ],
+      AppCard(
+        padding: EdgeInsets.zero,
+        child: Column(
+          children: [
+            for (var i = 0; i < stores.length; i++) ...[
+              if (i > 0)
+                const Divider(
+                  height: 1,
+                  indent: AppSpacing.md,
+                  endIndent: AppSpacing.md,
+                ),
+              _StoreRow(store: stores[i], onTap: () => _showStore(stores[i])),
+            ],
+          ],
+        ),
+      ),
     ];
   }
 
@@ -360,7 +375,7 @@ class _LegalFooter extends StatelessWidget {
   }
 }
 
-/// The one line that says whether a bakery can be booked right now.
+/// The one line that says whether a distribution point can be booked now.
 ({String text, StatusTone tone}) _availability(StoreModel store) {
   if (store.isPaused) {
     return (text: Strings.storePausedBadge, tone: StatusTone.neutral);
@@ -374,8 +389,8 @@ class _LegalFooter extends StatelessWidget {
   return (text: Strings.available, tone: StatusTone.success);
 }
 
-class _StoreCard extends StatelessWidget {
-  const _StoreCard({required this.store, required this.onTap});
+class _StoreRow extends StatelessWidget {
+  const _StoreRow({required this.store, required this.onTap});
 
   final StoreModel store;
   final VoidCallback onTap;
@@ -384,39 +399,85 @@ class _StoreCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    final colors = StatusColors.of(context);
     final status = _availability(store);
-    return AppCard(
+    final tone = switch (status.tone) {
+      StatusTone.success => colors.onSuccessContainer,
+      StatusTone.warning => colors.onWarningContainer,
+      StatusTone.danger => Theme.of(context).colorScheme.error,
+      StatusTone.neutral => muted,
+    };
+    final limit = store.dailyBagLimit;
+    final share = limit > 0
+        ? (store.bagsRemaining / limit).clamp(0.0, 1.0)
+        : 0.0;
+    final secondary = [
+      if (store.area.isNotEmpty) store.area,
+      Strings.bagsRemaining(store.bagsRemaining, limit),
+    ].join(' · ');
+    return InkWell(
       onTap: onTap,
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: 14,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
               children: [
-                Text(
-                  store.name,
-                  style: textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
+                Expanded(
+                  child: Text(
+                    store.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
-                if (store.area.isNotEmpty)
-                  Text(
-                    store.area,
-                    style: textTheme.bodyMedium?.copyWith(color: muted),
+                const SizedBox(width: AppSpacing.sm),
+                // Dot plus word: colour is never the only signal.
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: tone,
+                    shape: BoxShape.circle,
                   ),
-                const SizedBox(height: AppSpacing.xs),
+                ),
+                const SizedBox(width: 6),
                 Text(
-                  Strings.bagsRemaining(
-                    store.bagsRemaining,
-                    store.dailyBagLimit,
+                  status.text,
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: tone,
+                    fontWeight: FontWeight.w600,
                   ),
-                  style: textTheme.bodyLarge,
                 ),
               ],
             ),
-          ),
-          StatusChip(text: status.text, tone: status.tone),
-        ],
+            const SizedBox(height: 2),
+            Text(
+              secondary,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: textTheme.bodyMedium?.copyWith(color: muted),
+            ),
+            const SizedBox(height: 10),
+            ExcludeSemantics(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(99),
+                child: LinearProgressIndicator(
+                  value: share,
+                  minHeight: 3,
+                  color: status.tone == StatusTone.success ? tone : muted,
+                  backgroundColor: colors.neutralContainer,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

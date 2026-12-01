@@ -224,14 +224,9 @@ void main() {
         await show(
           BuyerHomeScreen(controller: harness.controller, currentUser: _buyer),
         );
-        expect(find.text(store.name), findsWidgets);
+        // The tab opens straight on the pickup ticket.
+        expect(find.text(Strings.receiptQrTitle), findsOneWidget);
         expect(find.text(Strings.waitingReassurance), findsWidgets);
-        await tester.scrollUntilVisible(
-          find.text(Strings.showReceiptButton),
-          150,
-        );
-        await tester.pumpAndSettle();
-        expect(find.text(Strings.showReceiptButton), findsOneWidget);
         await inspect('buyer_current_order');
 
         await show(
