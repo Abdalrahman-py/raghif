@@ -19,6 +19,23 @@ Workflow rules this changelog lives by:
 
 ## [Unreleased]
 
+### Removed — 2026-12-01 — Demo and simulated sign-up and payment paths
+
+- The login screen no longer offers demo accounts (`SHOW_DEMO_ACCOUNTS`, the
+  demo constants and their strings are gone). The signed-in user type
+  `DemoUser` is now `CurrentUser`.
+- Buying a bag reserves it and opens the receipt with cash due at pickup. The
+  simulated Jawwal Pay screens (number entry, on-screen code, "payment
+  successful") and the payment choice sheet are gone, and the terms screen no
+  longer mentions a trial wallet.
+- New buyers are no longer asked for the fixed code `1234` before booking; the
+  wallet verification screen is gone. Sign-up is still phone plus a 4-digit PIN.
+- Migration `20261201130000_drop_simulated_payment_and_verification` drops
+  `record_wallet_payment` and `verify_my_wallet`. SQL suites updated; legacy
+  simulated rows still become cash on collection.
+- AGENTS.md: verification (manual, in the admin backend, later) and the
+  cash-only payment rule are recorded as open issues.
+
 ### Added — 2026-12-01 — Play listing art from the real screens
 
 - `flutter/test/visual/play_store_assets_test.dart` renders the store art from

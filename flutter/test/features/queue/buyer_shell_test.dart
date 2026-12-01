@@ -9,6 +9,7 @@ import 'package:raghif/core/i18n/strings.dart';
 import 'package:raghif/features/guest/pending_booking.dart';
 import 'package:raghif/features/navigation/buyer_shell.dart';
 import 'package:raghif/features/queue/buyer_stores_home.dart';
+import 'package:raghif/features/queue/confirmation_screen.dart';
 import 'package:raghif/features/queue/queue_logic.dart' show todayDateString;
 import '../../support/fake_auth_repository.dart';
 import '../../support/fake_notification_repository.dart';
@@ -51,8 +52,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // The bag is reserved first, then the buyer picks how to pay.
-    expect(find.text(Strings.bagHeldTitle), findsOneWidget);
+    // The bag is reserved and its receipt opens (cash at pickup).
+    expect(find.byType(ConfirmationScreen), findsOneWidget);
     expect(find.text('راجع حجزك'), findsNothing);
     expect(
       await harness.controller.blockingPurchaseFor(

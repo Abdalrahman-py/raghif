@@ -137,67 +137,6 @@ void main() {
       ],
     );
 
-    const pendingUser = UserModel(
-      id: 'user-1',
-      phone: '0599111111',
-      name: 'أحمد ناصر',
-      verificationStatus: VerificationStatus.pending,
-    );
-
-    blocTest<AuthBloc, AuthState>(
-      'verifies the account when the server accepts the wallet code',
-      build: () {
-        when(
-          () => mockAuthRepository.verifyWallet(code: '1234'),
-        ).thenAnswer((_) async => testUser); // testUser is verified
-        return AuthBloc(authRepository: mockAuthRepository);
-      },
-      seed: () => const Authenticated(pendingUser),
-      act: (bloc) =>
-          bloc.add(const WalletVerificationRequestedEvent(code: '1234')),
-      expect: () => [
-        const Authenticated(pendingUser, profileSaving: true),
-        const Authenticated(testUser),
-      ],
-    );
-
-    blocTest<AuthBloc, AuthState>(
-      'stays pending with an error when the server refuses the code',
-      build: () {
-        when(
-          () => mockAuthRepository.verifyWallet(code: '0000'),
-        ).thenAnswer((_) async => null);
-        return AuthBloc(authRepository: mockAuthRepository);
-      },
-      seed: () => const Authenticated(pendingUser),
-      act: (bloc) =>
-          bloc.add(const WalletVerificationRequestedEvent(code: '0000')),
-      expect: () => [
-        const Authenticated(pendingUser, profileSaving: true),
-        const Authenticated(pendingUser, profileError: Strings.wrongOtpError),
-      ],
-    );
-
-    blocTest<AuthBloc, AuthState>(
-      'reports a connection problem without verifying',
-      build: () {
-        when(
-          () => mockAuthRepository.verifyWallet(code: any(named: 'code')),
-        ).thenThrow(Exception('offline'));
-        return AuthBloc(authRepository: mockAuthRepository);
-      },
-      seed: () => const Authenticated(pendingUser),
-      act: (bloc) =>
-          bloc.add(const WalletVerificationRequestedEvent(code: '1234')),
-      expect: () => [
-        const Authenticated(pendingUser, profileSaving: true),
-        const Authenticated(
-          pendingUser,
-          profileError: Strings.walletVerifyFailed,
-        ),
-      ],
-    );
-
     blocTest<AuthBloc, AuthState>(
       'emits [Unauthenticated] when logout is requested',
       build: () {

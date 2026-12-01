@@ -67,13 +67,14 @@ select pg_temp.as_user('a7000000-0000-0000-0000-000000000001');
 select public.record_scan('a8000000-0000-0000-0000-000000000001', 'invalidCode');
 select pg_temp.must_fail($$select public.record_scan('a8000000-0000-0000-0000-000000000001', 'madeUp')$$, 'unknown scan outcome');
 
--- 1. Buyer 1 pays through the simulated wallet; buyer 2 has a real provider
---    payment (written directly, as a future provider callback would); buyer 3
---    pays nothing up front.
-select pg_temp.as_user('a7000000-0000-0000-0000-000000000002');
-select public.record_wallet_payment(id) from public.purchases
- where user_id = 'a7000000-0000-0000-0000-000000000002';
+-- 1. Buyer 1 has a legacy simulated wallet row (record_wallet_payment, dropped
+--    in 20261201130000, wrote these); buyer 2 has a real provider payment
+--    (written directly, as a future provider callback would); buyer 3 pays
+--    nothing up front.
 reset role;
+insert into public.payments (purchase_id, store_id, user_id, amount, method, provider)
+select id, store_id, user_id, 3.00, 'jawwal_pay', 'simulated' from public.purchases
+ where user_id = 'a7000000-0000-0000-0000-000000000002';
 insert into public.payments (purchase_id, store_id, user_id, amount, method, provider)
 select id, store_id, user_id, 3.00, 'jawwal_pay', 'jawwal_pay' from public.purchases
  where user_id = 'a7000000-0000-0000-0000-000000000003';
@@ -115,15 +116,6 @@ begin
   select * into r from public.store_daily_summaries('a8000000-0000-0000-0000-000000000001', 1);
   perform pg_temp.ok(r.collected = 3 and r.cash_total = 7.00, 'cash total');
 end $$;
-
--- 2. record_wallet_payment still refuses another buyer's booking (buyer 3
---    cannot see buyer 1's row, so pass its id directly).
-reset role;
-select set_config('rf.buyer1_purchase', id::text, false) from public.purchases
- where user_id = 'a7000000-0000-0000-0000-000000000002';
-select pg_temp.as_user('a7000000-0000-0000-0000-000000000003');
-select pg_temp.must_fail($$select public.record_wallet_payment(current_setting('rf.buyer1_purchase')::uuid)$$,
-  'purchase not found');
 
 -- 3. popular_stores is gone, so anon reads no purchase aggregate.
 reset role;

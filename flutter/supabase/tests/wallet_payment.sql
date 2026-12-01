@@ -1,4 +1,5 @@
--- Rollback-only checks for 20261105110000_wallet_payment_record.
+-- Rollback-only checks for wallet payments: the simulated client path is gone
+-- (20261201130000), and legacy simulated rows still count as cash on pickup.
 begin;
 
 create function pg_temp.as_user(uid uuid, r text default 'authenticated') returns void
@@ -42,28 +43,16 @@ insert into public.purchases (id, store_id, user_id, purchase_date, batch_number
   ('c3000000-0000-0000-0000-000000000002', 'c2000000-0000-0000-0000-000000000001',
    'c1000000-0000-0000-0000-000000000003', (now() at time zone 'Asia/Hebron')::date, 1, 'notified');
 
--- Another buyer cannot record a payment for somebody else's booking.
-select pg_temp.as_user('c1000000-0000-0000-0000-000000000003');
-select pg_temp.must_fail($$select public.record_wallet_payment('c3000000-0000-0000-0000-000000000001')$$, 'purchase not found');
--- Nobody signed in cannot either.
-select pg_temp.as_user(null);
-select pg_temp.must_fail($$select public.record_wallet_payment('c3000000-0000-0000-0000-000000000001')$$, 'not authenticated');
-
--- The owner is not the buyer.
-select pg_temp.as_user('c1000000-0000-0000-0000-000000000001');
-select pg_temp.must_fail($$select public.record_wallet_payment('c3000000-0000-0000-0000-000000000001')$$, 'purchase not found');
-
--- The buyer pays through the wallet: one row, the bakery's price, flagged simulated.
-select pg_temp.as_user('c1000000-0000-0000-0000-000000000002');
-select public.record_wallet_payment('c3000000-0000-0000-0000-000000000001');
--- ...and doing it twice changes nothing.
-select public.record_wallet_payment('c3000000-0000-0000-0000-000000000001');
-reset role;
+-- The simulated client paths are gone.
 do $$ begin
-  perform pg_temp.ok((select count(*) = 1 from public.payments where store_id = 'c2000000-0000-0000-0000-000000000001'), 'one payment');
-  perform pg_temp.ok((select amount = 4.50 and method = 'jawwal_pay' and provider = 'simulated'
-    from public.payments where purchase_id = 'c3000000-0000-0000-0000-000000000001'), 'row shape');
+  perform pg_temp.ok(to_regprocedure('public.record_wallet_payment(uuid)') is null, 'record_wallet_payment dropped');
+  perform pg_temp.ok(to_regprocedure('public.verify_my_wallet(text)') is null, 'verify_my_wallet dropped');
 end $$;
+
+-- A legacy simulated row, as record_wallet_payment used to write it.
+insert into public.payments (purchase_id, store_id, user_id, amount, method, provider) values
+  ('c3000000-0000-0000-0000-000000000001', 'c2000000-0000-0000-0000-000000000001',
+   'c1000000-0000-0000-0000-000000000002', 4.50, 'jawwal_pay', 'simulated');
 
 -- A simulated wallet payment moved no money (20261109120000): collecting the
 -- bag turns it into the cash row, still one row per bag.
@@ -78,10 +67,6 @@ do $$ begin
   perform pg_temp.ok((select method = 'cash' and provider is null from public.payments where purchase_id = 'c3000000-0000-0000-0000-000000000002'), 'unpaid becomes cash');
 end $$;
 
--- A collected bag can no longer be paid for.
-select pg_temp.as_user('c1000000-0000-0000-0000-000000000003');
-select pg_temp.must_fail($$select public.record_wallet_payment('c3000000-0000-0000-0000-000000000002')$$, 'already collected');
-
 -- "Cash taken" counts both bags: the simulated one was paid in cash.
 select pg_temp.as_user('c1000000-0000-0000-0000-000000000001');
 do $$
@@ -91,12 +76,11 @@ begin
   perform pg_temp.ok(r.sold = 2 and r.collected = 2 and r.cash_total = 9.00, 'cash total includes the simulated bag');
 end $$;
 
--- Only the function path writes; the client never inserts a payment.
+-- The client never inserts a payment.
+select pg_temp.as_user('c1000000-0000-0000-0000-000000000002');
 select pg_temp.must_fail($$insert into public.payments (purchase_id, store_id, user_id, amount, method)
   values ('c3000000-0000-0000-0000-000000000001', 'c2000000-0000-0000-0000-000000000001',
           'c1000000-0000-0000-0000-000000000002', 0, 'jawwal_pay')$$, 'permission denied');
-select pg_temp.as_user(null, 'anon');
-select pg_temp.must_fail($$select public.record_wallet_payment('c3000000-0000-0000-0000-000000000001')$$, 'permission denied');
 
 reset role;
 rollback;

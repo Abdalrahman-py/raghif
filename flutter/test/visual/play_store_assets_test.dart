@@ -152,7 +152,10 @@ void main() {
       await show(
         BuyerHomeScreen(controller: harness.controller, currentUser: _buyer),
       );
-      await tester.scrollUntilVisible(find.text(Strings.showReceiptButton), 150);
+      await tester.scrollUntilVisible(
+        find.text(Strings.showReceiptButton),
+        150,
+      );
       await tester.pumpAndSettle();
       await shot('03_my_booking');
 
@@ -165,7 +168,8 @@ void main() {
             purchaseId: purchase.id,
             kind: 'pickup_ready',
             title: 'حان دورك، تفضّل بالاستلام',
-            body: 'رغيفك جاهز في مخبز الرمال. افتح الحجز وأظهر رمز الاستلام للمخبز.',
+            body:
+                'رغيفك جاهز في مخبز الرمال. افتح الحجز وأظهر رمز الاستلام للمخبز.',
             createdAt: DateTime(2026, 12, 1, 9, 10),
           ),
           AppNotification(
@@ -173,16 +177,14 @@ void main() {
             purchaseId: purchase.id,
             kind: 'booking_confirmed',
             title: 'تم تأكيد حجزك',
-            body: 'حجزت رغيفك من مخبز الرمال ليوم 01/12/2026. سنخبرك فور أن يحين دورك.',
+            body:
+                'حجزت رغيفك من مخبز الرمال ليوم 01/12/2026. سنخبرك فور أن يحين دورك.',
             createdAt: DateTime(2026, 12, 1, 7, 30),
             readAt: DateTime(2026, 12, 1, 7, 35),
           ),
         ];
       await show(
-        NotificationsScreen(
-          repository: notifications,
-          onOpenPurchase: (_) {},
-        ),
+        NotificationsScreen(repository: notifications, onOpenPurchase: (_) {}),
       );
       expect(find.text('حان دورك، تفضّل بالاستلام'), findsWidgets);
       await shot('04_your_turn');

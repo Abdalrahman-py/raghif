@@ -20,7 +20,6 @@ import 'domain/repositories/queue_repository.dart';
 import 'features/navigation/owner_shell.dart';
 import 'domain/models/store_model.dart';
 import 'features/queue/queue_controller.dart';
-import 'features/verification/wallet_verification_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -119,24 +118,7 @@ class _RaghifAppState extends State<RaghifApp> {
               if (state is AuthInitial) return const SplashScreen();
 
               if (state is Authenticated) {
-                // Owners are seeded as verified; a buyer confirms the Jawwal
-                // Pay number once before they can book.
-                if (!state.user.isOwner && !state.user.isVerified) {
-                  return WalletVerificationScreen(
-                    key: ValueKey('verify-${state.user.id}'),
-                    number: state.user.phone,
-                    busy: state.profileSaving,
-                    error: state.profileError,
-                    onVerify: (code) => context.read<AuthBloc>().add(
-                      WalletVerificationRequestedEvent(code: code),
-                    ),
-                    onLogout: () => context.read<AuthBloc>().add(
-                      const LogoutRequestedEvent(),
-                    ),
-                  );
-                }
-
-                final demoUser = CurrentUser(
+                final currentUser = CurrentUser(
                   id: state.user.id,
                   phone: state.user.phone,
                   role: state.user.isOwner ? UserRole.owner : UserRole.buyer,
@@ -152,7 +134,7 @@ class _RaghifAppState extends State<RaghifApp> {
                         key: ValueKey(state.user.id),
                         openStoreId: PendingBooking.take(),
                         controller: _controller,
-                        currentUser: demoUser,
+                        currentUser: currentUser,
                         notifications: sl.isRegistered<NotificationRepository>()
                             ? sl<NotificationRepository>()
                             : null,

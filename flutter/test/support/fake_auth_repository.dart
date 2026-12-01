@@ -88,14 +88,6 @@ class FakeAuthRepository implements AuthRepository {
   }) async => UserModel(id: 'user-registered', phone: phone, name: name);
 
   @override
-  Future<UserModel?> verifyWallet({required String code}) async {
-    if (code != '1234') return null;
-    final current = await restoreSession();
-    if (current == null) return null;
-    return current.copyWith(verificationStatus: VerificationStatus.verified);
-  }
-
-  @override
   Future<UserModel> updateProfile({required String name}) async {
     if (failWith != null) throw failWith!;
     final current = await restoreSession();

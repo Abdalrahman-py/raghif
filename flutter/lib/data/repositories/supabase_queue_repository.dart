@@ -179,13 +179,6 @@ class SupabaseQueueRepository
   }
 
   @override
-  Future<void> recordWalletPayment(String purchaseId) async {
-    await _write<dynamic>('record_wallet_payment', {
-      'p_purchase_id': purchaseId,
-    });
-  }
-
-  @override
   Future<PurchaseModel> postponePurchase(String purchaseId) async {
     final previous = await _receipts.loadById(purchaseId);
     Map<String, dynamic> row;

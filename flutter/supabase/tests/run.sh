@@ -27,7 +27,6 @@ psql < login_lockout.sql
 psql < cash_payments.sql
 psql < wallet_payment.sql
 psql < housekeeping.sql
-psql < wallet_verification.sql
 psql < review_fixes.sql
 psql < publish_hardening.sql
 psql < two_bookings.sql

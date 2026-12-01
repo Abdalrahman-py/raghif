@@ -16,7 +16,6 @@ import 'package:raghif/features/queue/owner_history_screen.dart';
 import 'package:raghif/features/queue/owner_queue_screen.dart';
 import 'package:raghif/features/queue/qr_scanner_screen.dart';
 import 'package:raghif/features/queue/queue_logic.dart';
-import 'package:raghif/features/verification/wallet_verification_screen.dart';
 
 import '../goldens/test_fonts.dart';
 import '../support/fake_auth_repository.dart';
@@ -215,22 +214,6 @@ void main() {
       }
 
       try {
-        await show(
-          WalletVerificationScreen(
-            number: '0599123456',
-            onVerify: (_) {},
-            onLogout: () {},
-          ),
-        );
-        expect(find.text(Strings.walletVerifyTitle), findsOneWidget);
-        await capture('wallet_verification_number');
-        await tester.ensureVisible(find.text(Strings.walletVerifySend));
-        await tester.tap(find.text(Strings.walletVerifySend));
-        await paint();
-        expect(find.text(Strings.walletVerifyConfirm), findsOneWidget);
-        await capture('wallet_verification_code');
-        await reach(find.text(Strings.walletVerifyConfirm), 'verify confirm');
-
         // Seed all queue statuses and another day through the fake repository.
         // No purchase or owner action in this fixture reaches a remote backend.
         final date = todayDateString();

@@ -181,16 +181,6 @@ class SupabaseAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<UserModel?> verifyWallet({required String code}) async {
-    final result = await _client.rpc(
-      'verify_my_wallet',
-      params: {'p_code': code.trim()},
-    );
-    if (result != 'ok') return null;
-    return findById(_client.auth.currentUser!.id);
-  }
-
-  @override
   Future<UserModel> updateProfile({required String name}) async {
     final row = await _client
         .rpc('update_my_profile', params: {'p_name': name.trim()})

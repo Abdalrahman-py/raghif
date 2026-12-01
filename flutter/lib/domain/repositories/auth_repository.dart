@@ -72,11 +72,6 @@ abstract class AuthRepository {
     required String name,
   });
 
-  /// Confirms the buyer's phone number (which is their Jawwal Pay number) with
-  /// the code sent to it and marks the account verified. Returns the refreshed profile, or null when the
-  /// server refused the code. Throws when the server could not be reached.
-  Future<UserModel?> verifyWallet({required String code});
-
   /// Only the name is editable here; the phone number is changed by support.
   Future<UserModel> updateProfile({required String name});
 
