@@ -1,17 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../core/i18n/strings.dart';
-import '../../core/theme/status_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/offline_notice.dart';
-import '../../core/widgets/primary_button.dart';
-import '../../core/widgets/status_chip.dart';
 import '../../domain/models/purchase_model.dart';
-import '../../domain/models/store_model.dart';
 import '../auth/demo_accounts.dart';
 import 'confirmation_screen.dart';
-import 'payment_chip.dart';
-import 'postpone_booking_screen.dart';
 import 'queue_controller.dart';
 import 'queue_logic.dart';
 import 'confirm_action.dart';
@@ -57,30 +51,6 @@ class _BuyerHomeScreenState extends State<BuyerHomeScreen> {
     });
   }
 
-  Future<void> _postpone(PurchaseModel booking) async {
-    final moved = await Navigator.of(context).push<PurchaseModel>(
-      MaterialPageRoute(
-        builder: (_) => PostponeBookingScreen(
-          controller: widget.controller,
-          purchase: booking,
-        ),
-      ),
-    );
-    if (moved != null && mounted) _reload();
-  }
-
-  void _openReceipt(String purchaseId) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => ConfirmationScreen(
-          controller: widget.controller,
-          purchaseId: purchaseId,
-          currentUser: widget.currentUser,
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -113,29 +83,15 @@ class _BuyerHomeScreenState extends State<BuyerHomeScreen> {
                 if (orders.isEmpty) {
                   return const _NoOrderView();
                 }
-                // Today's booking and a postponed tomorrow one are separate
-                // bookings: each gets its own card and receipt.
-                return RefreshIndicator(
-                  onRefresh: () async {
-                    await widget.controller.refreshAll();
-                    _reload();
-                  },
-                  child: ListView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-                    children: [
-                      for (final (i, order) in orders.indexed) ...[
-                        if (i > 0) const SizedBox(height: 32),
-                        _CurrentOrderView(
-                          key: ValueKey(order.id),
-                          controller: widget.controller,
-                          purchaseId: order.id,
-                          onShowReceipt: () => _openReceipt(order.id),
-                          onPostpone: _postpone,
-                        ),
-                      ],
-                    ],
-                  ),
+                // The tab is the pickup ticket: the QR opens straight away.
+                // Bookings come oldest first, so today's comes before a
+                // postponed tomorrow one.
+                return ConfirmationScreen(
+                  key: ValueKey(orders.first.id),
+                  controller: widget.controller,
+                  purchaseId: orders.first.id,
+                  currentUser: widget.currentUser,
+                  embedded: true,
                 );
               },
             ),
@@ -179,195 +135,6 @@ class _NoOrderView extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
-        ],
-      ),
-    );
-  }
-}
-
-/// Live view of today's order: it re-reads the purchase by id, so the status
-/// updates by itself when the owner calls the batch or hands the bag over.
-class _CurrentOrderView extends StatelessWidget {
-  const _CurrentOrderView({
-    super.key,
-    required this.controller,
-    required this.purchaseId,
-    required this.onShowReceipt,
-    required this.onPostpone,
-  });
-
-  final QueueController controller;
-  final String purchaseId;
-  final VoidCallback onShowReceipt;
-  final ValueChanged<PurchaseModel> onPostpone;
-
-  @override
-  Widget build(BuildContext context) {
-    return StreamBuilder<PurchaseModel?>(
-      stream: controller.watchPurchase(purchaseId),
-      builder: (context, snapshot) {
-        final purchase = snapshot.data;
-        if (purchase == null) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        final future = purchase.purchaseDate.compareTo(todayDateString()) > 0;
-        final textTheme = Theme.of(context).textTheme;
-        final store = controller.storeById(purchase.storeId);
-        final theme = Theme.of(context);
-        final scheme = theme.colorScheme;
-        final status = StatusColors.of(context);
-        final waiting = purchase.status == PurchaseStatus.waiting;
-        final noteColor = waiting
-            ? status.onWarningContainer
-            : status.onSuccessContainer;
-        final canPostpone =
-            purchase.purchaseDate == todayDateString() &&
-            purchase.status != PurchaseStatus.collected &&
-            purchase.postponementCount == 0;
-        // One card per booking: status line, place, facts and actions together,
-        // so two bookings (today and tomorrow) stay readable side by side.
-        return Card(
-          margin: EdgeInsets.zero,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 20,
-                      backgroundColor: scheme.primaryContainer,
-                      child: Icon(
-                        Icons.storefront_outlined,
-                        size: 22,
-                        color: scheme.primary,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            purchase.storeName ?? store?.name ?? '',
-                            style: textTheme.titleMedium,
-                          ),
-                          if (store != null && store.area.isNotEmpty)
-                            Text(store.area, style: textTheme.bodySmall),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    PaymentChip(
-                      prepaid: purchase.isPrepaid,
-                      price: store?.bagPrice ?? StoreModel.defaultBagPrice,
-                    ),
-                    StatusChip(
-                      text: Strings.buyerHomeBatch(purchase.batchNumber),
-                      tone: StatusTone.neutral,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                      waiting
-                          ? Icons.schedule_rounded
-                          : Icons.check_circle_outline_rounded,
-                      size: 20,
-                      color: noteColor,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        future
-                            ? Strings.upcomingBookingOn(purchase.purchaseDate)
-                            : switch (purchase.status) {
-                                PurchaseStatus.waiting =>
-                                  Strings.waitingReassurance,
-                                PurchaseStatus.notified =>
-                                  Strings.batchReadyNotificationBody,
-                                PurchaseStatus.collected =>
-                                  'تم استلام طلبك، صحتين وعافية',
-                              },
-                        style: textTheme.bodyMedium?.copyWith(color: noteColor),
-                      ),
-                    ),
-                  ],
-                ),
-                const Divider(height: 24),
-                _Fact(
-                  label: Strings.receiptPurchaseIdLabel,
-                  value: '#${_shortId(purchase.id)}',
-                ),
-                _Fact(
-                  label: Strings.receiptDateLabel,
-                  value: purchase.purchaseDate,
-                ),
-                if (purchase.originalPurchaseDate != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Text(
-                      Strings.postponedFrom(purchase.originalPurchaseDate!),
-                      style: textTheme.bodySmall,
-                    ),
-                  ),
-                const SizedBox(height: 12),
-                PrimaryButton(
-                  text: Strings.showReceiptButton,
-                  onPressed: onShowReceipt,
-                ),
-                if (canPostpone)
-                  TextButton(
-                    onPressed: () => onPostpone(purchase),
-                    child: const Text('تأجيل الحجز إلى الغد'),
-                  )
-                else
-                  const SizedBox(height: 8),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
-
-/// The first block of a UUID is enough to read out at the counter; the QR on
-/// the receipt still carries the full id.
-String _shortId(String id) => id.length > 12 ? id.substring(0, 8) : id;
-
-class _Fact extends StatelessWidget {
-  const _Fact({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        spacing: 8,
-        children: [
-          Text(label, style: textTheme.bodyMedium),
-          // Ids and dates are left-to-right inside the Arabic layout.
-          Text(
-            value,
-            textDirection: TextDirection.ltr,
-            style: textTheme.titleSmall,
-          ),
         ],
       ),
     );

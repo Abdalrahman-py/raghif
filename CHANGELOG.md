@@ -19,6 +19,54 @@ Workflow rules this changelog lives by:
 
 ## [Unreleased]
 
+### Changed — 2026-12-01 — QR-first حجزي, postponement hidden, delete in plain sight
+
+- حجزي opens straight on the pickup ticket (`ConfirmationScreen` with
+  `embedded: true`): QR, save and share, no extra tap and no app bar of its
+  own. The old booking card and its "اعرض وصل الاستلام" step are gone.
+- Postponement ("تأجيل الحجز إلى الغد") is hidden until the owner says
+  otherwise: the booking tab no longer links to `PostponeBookingScreen`, and
+  the terms no longer promise it. The screen, the `postpone_purchase` RPC and
+  their tests stay, so it can come back with one entry point. Migration
+  `20261201150000_disable_postponement` also revokes `execute` on
+  `postpone_purchase` from `anon` and `authenticated` (applied to the live
+  project); `tests/postpone_disabled.sql` pins it.
+- Account deletion is a button on the profile itself, as the privacy policy
+  says ("حسابي ← حذف الحساب"), instead of hiding in the three-dots menu.
+
+### Changed — 2026-12-01 — distribution points, compact store cards, app icon
+
+- Wording: every "مخبز" in the app copy is now "نقطة توزيع" (owner: "صاحب
+  نقطة توزيع"), with feminine agreement and the CLDR count forms. Store names
+  are data and unchanged. `dailyLimitReachedOtherStore` no longer prefixes
+  "مخبز" to a store name.
+- Buyer store list: each card is one compact row (icon, name, status dot with
+  the area, and an "احجز ربطة" pill on the left). The card itself opens the
+  details; the separate "عرض" button is gone. About 6 points fit on a phone
+  screen instead of 2–3. Large text still stacks the pill under the name.
+- Guest store list: one surface with divided rows, two lines each, and a thin
+  bar for the share of today's bags left.
+- App icon: `app_icon.png` is now full-bleed (no baked rounded corners, which
+  showed as white slivers on iOS), and Android's adaptive icon uses a
+  mark-only foreground (`app_icon_foreground.png`) on the logo blue
+  `#0068E9` instead of the whole tile on a mismatched `#0369A1`.
+
+### Fixed — 2026-12-01 — three things the web build showed
+
+- Store-list header counts in Arabic: `10 مخبز متاح اليوم` became
+  `10 مخابز متاحة · 960 رغيفًا متبقيًا`. Counts follow the CLDR Arabic rule
+  through `Intl.plural`: the dual (مخبزان), the plural when n % 100 is 3–10,
+  the singular accusative for 11–99, and the singular genitive for 100, 101,
+  200, 1000 and the like (`100 رغيفٍ متبقٍ`); digits stay inside a
+  left-to-right isolate. The header no longer says "اليوم".
+- Purchase window read backwards under RTL (`14:00 - 06:00`): the whole range
+  is now one LTR isolate with an en dash, so it reads `06:00 – 14:00`.
+- The web build claimed "لا يوجد اتصال بالإنترنت" on every launch: the
+  connectivity probe is a cross-origin HEAD to Supabase, which a browser
+  refuses for lack of CORS headers even when the connection is fine. The probe
+  now reports online in browsers (`kIsWeb`), where the banner never made sense.
+- `test/core/i18n/strings_test.dart` pins the count forms and the isolate.
+
 ### Added — 2026-12-01 — Play listing art from the real screens
 
 - `flutter/test/visual/play_store_assets_test.dart` renders the store art from

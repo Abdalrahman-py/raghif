@@ -1,6 +1,9 @@
 -- Transactional postponement regression suite. Run after all migrations; rolls back fixtures.
 begin;
 reset role;
+-- Postponement is off in production (20261201150000_disable_postponement);
+-- this suite re-enables it only inside its own rolled-back transaction.
+grant execute on function public.postpone_purchase(uuid) to authenticated;
 create function pg_temp.postpone_as(uid uuid) returns void language plpgsql as $$
 begin perform set_config('request.jwt.claim.sub', uid::text, true); execute 'set local role authenticated'; end $$;
 create function pg_temp.postpone_fails(stmt text, needle text) returns void language plpgsql as $$

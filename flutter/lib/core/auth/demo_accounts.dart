@@ -7,7 +7,7 @@ const demoBuyerName = 'أحمد ناصر';
 
 const demoOwnerPhone = '0599222222';
 const demoOwnerPin = '1234';
-const demoOwnerName = 'صاحب المخبز';
+const demoOwnerName = 'صاحب نقطة التوزيع';
 
 // Second buyer, so two phones can test the queue side by side (one bag per
 // account per day).

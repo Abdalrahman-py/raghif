@@ -45,7 +45,7 @@ class _PostponeBookingScreenState extends State<PostponeBookingScreen> {
             'already reserved a bag tomorrow' =>
               'لديك حجز غداً. لا يمكن حجز أكثر من ربطة في اليوم.',
             'tomorrow capacity exhausted' =>
-              'اكتملت سعة المخبز ليوم غد. بقي موعد حجزك كما هو.',
+              'اكتملت سعة نقطة التوزيع ليوم غد. بقي موعد حجزك كما هو.',
             'already postponed' =>
               'تم تأجيل هذا الحجز سابقاً. التأجيل متاح مرة واحدة فقط.',
             _ => 'هذا الحجز غير مؤهل للتأجيل. حدّث بيانات حجزك وحاول مجدداً.',
@@ -110,7 +110,7 @@ class _PostponeBookingScreenState extends State<PostponeBookingScreen> {
                           Text(
                             p.storeName ??
                                 widget.controller.storeById(p.storeId)?.name ??
-                                'المخبز نفسه',
+                                'نقطة التوزيع نفسها',
                             style: text.titleLarge,
                           ),
                           const SizedBox(height: 16),
@@ -133,7 +133,7 @@ class _PostponeBookingScreenState extends State<PostponeBookingScreen> {
                     ),
                     const SizedBox(height: 20),
                     Text(
-                      'التأجيل متاح مرة واحدة، ويحتسب من حصتك وسعة المخبز ليوم غد. سيبدأ الحجز بانتظار دفعة جديدة، دون ضمان وقت استلام.',
+                      'التأجيل متاح مرة واحدة، ويحتسب من حصتك وسعة نقطة التوزيع ليوم غد. سيبدأ الحجز بانتظار دفعة جديدة، دون ضمان وقت استلام.',
                       style: text.bodyLarge,
                     ),
                     if (_error != null) ...[

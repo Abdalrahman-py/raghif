@@ -6,7 +6,7 @@ import 'package:raghif/domain/models/purchase_model.dart';
 void main() {
   group('Strings unit tests', () {
     test(
-      'dailyLimitReachedOtherStore handles names with and without bakery prefix',
+      'dailyLimitReachedOtherStore uses the name as given, or a generic point',
       () {
         expect(
           Strings.dailyLimitReachedOtherStore('مخبز الرمال'),
@@ -14,15 +14,15 @@ void main() {
         );
         expect(
           Strings.dailyLimitReachedOtherStore('الشاطئ'),
-          'لقد قمت بالحجز من مخبز الشاطئ اليوم بالفعل',
+          'لقد قمت بالحجز من الشاطئ اليوم بالفعل',
         );
         expect(
           Strings.dailyLimitReachedOtherStore(''),
-          'لقد قمت بالحجز من مخبز آخر اليوم بالفعل',
+          'لقد قمت بالحجز من نقطة توزيع أخرى اليوم بالفعل',
         );
         expect(
           Strings.dailyLimitReachedOtherStore('   '),
-          'لقد قمت بالحجز من مخبز آخر اليوم بالفعل',
+          'لقد قمت بالحجز من نقطة توزيع أخرى اليوم بالفعل',
         );
       },
     );

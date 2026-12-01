@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import 'package:raghif/core/i18n/strings.dart';
 import 'package:raghif/core/theme/app_theme.dart';
 import 'package:raghif/domain/models/purchase_model.dart';
-import 'package:raghif/domain/models/store_model.dart';
 import 'package:raghif/domain/repositories/queue_repository.dart';
 import 'package:raghif/features/auth/bloc/auth_bloc.dart';
 import 'package:raghif/features/auth/demo_accounts.dart';
@@ -52,6 +52,9 @@ void main() {
 
   setUp(() {
     repo = MockQueueRepository();
+    when(
+      () => repo.watchQueueForStore(any(), any()),
+    ).thenAnswer((_) => Stream.value(const <PurchaseModel>[]));
     authBloc = MockAuthBloc();
     when(() => authBloc.state).thenReturn(const AuthInitial());
     when(() => repo.watchStores()).thenAnswer((_) => const Stream.empty());
@@ -121,78 +124,40 @@ void main() {
     expect(find.text(Strings.buyerHomeNoOrder), findsOneWidget);
   });
 
-  testWidgets('shows the current order with store, status and batch', (
-    tester,
-  ) async {
+  testWidgets('opens straight on the QR ticket, no extra tap', (tester) async {
     final purchase = order(status: PurchaseStatus.notified, batchNumber: 3);
     stubTodayOrder(purchase);
     await stubLiveOrder(purchase);
 
     await pumpHome(tester);
 
-    expect(find.text('مخبز الرمال'), findsOneWidget);
-    expect(find.text('#purchase-7'), findsOneWidget);
-    expect(find.text(Strings.buyerHomeBatch(3)), findsOneWidget);
-    // Ready-for-pickup reassurance, not an invented ETA.
-    expect(find.text(Strings.batchReadyNotificationBody), findsOneWidget);
+    expect(find.byType(QrImageView), findsOneWidget);
+    expect(find.text(Strings.receiptQrTitle), findsOneWidget);
+    expect(find.text(Strings.saveQrButton), findsOneWidget);
+    expect(find.text(Strings.shareQrButton), findsOneWidget);
+    // Inside the tab: no app bar title and no "back to the stores" button.
+    expect(find.text(Strings.confirmationTitle), findsNothing);
+    expect(find.text(Strings.returnToStores), findsNothing);
   });
 
-  testWidgets('a waiting order shows the waiting state without an ETA', (
-    tester,
-  ) async {
-    final purchase = order(status: PurchaseStatus.waiting);
-    stubTodayOrder(purchase);
-    await stubLiveOrder(purchase);
-
-    await pumpHome(tester);
-
-    // The banner says it; no separate status chip repeats it.
-    expect(find.text(Strings.statusWaiting), findsNothing);
-    expect(find.text(Strings.batchReadyNotificationBody), findsNothing);
-  });
-
-  testWidgets('offers the receipt QR at any time', (tester) async {
+  testWidgets('postponement is hidden', (tester) async {
     final purchase = order();
     stubTodayOrder(purchase);
     await stubLiveOrder(purchase);
 
     await pumpHome(tester);
 
-    expect(find.text(Strings.showReceiptButton), findsOneWidget);
+    expect(find.textContaining('تأجيل'), findsNothing);
   });
 
-  testWidgets('an empty home offers no receipt button', (tester) async {
+  testWidgets('an empty tab shows no QR', (tester) async {
     stubTodayOrder(null);
     await pumpHome(tester);
 
-    expect(find.text(Strings.showReceiptButton), findsNothing);
+    expect(find.byType(QrImageView), findsNothing);
   });
 
-  testWidgets('payment chip: paid only when prepaid through the wallet', (
-    tester,
-  ) async {
-    final cashDue = Strings.cashDueChip(StoreModel.defaultBagPrice);
-    for (final (method, paid) in [
-      ('jawwal_pay', true),
-      ('simulated', false),
-      (null, false),
-    ]) {
-      final purchase = order(paymentMethod: method);
-      stubTodayOrder(purchase);
-      await stubLiveOrder(purchase);
-      await pumpHome(tester);
-
-      expect(
-        find.text(Strings.paidBadge),
-        paid ? findsOneWidget : findsNothing,
-        reason: '$method',
-      );
-      expect(find.text(cashDue), paid ? findsNothing : findsOneWidget);
-      await tester.pumpWidget(const SizedBox());
-    }
-  });
-
-  testWidgets('today and a postponed tomorrow booking each get a card', (
+  testWidgets('today and a postponed tomorrow booking: today is shown', (
     tester,
   ) async {
     final todays = order(id: 'today-1', date: '2026-08-01');
@@ -203,41 +168,7 @@ void main() {
 
     await pumpHome(tester);
 
-    expect(find.text('#today-1'), findsOneWidget);
-    expect(find.text('#tomorrow-1'), findsOneWidget);
-    expect(find.text(Strings.showReceiptButton), findsNWidgets(2));
-  });
-
-  testWidgets('two booking cards fit 320x640 at 2x text', (tester) async {
-    final todays = order(id: 'today-1', date: '2026-08-01');
-    final moved = order(id: 'tomorrow-1', date: '2099-01-02');
-    stubOrders([todays, moved]);
-    await stubLiveOrder(todays);
-    await stubLiveOrder(moved);
-    tester.view.physicalSize = const Size(320, 640);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      BlocProvider<AuthBloc>.value(
-        value: authBloc,
-        child: MaterialApp(
-          theme: AppTheme.light,
-          builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(
-              context,
-            ).copyWith(textScaler: const TextScaler.linear(2.0)),
-            child: Directionality(
-              textDirection: TextDirection.rtl,
-              child: child!,
-            ),
-          ),
-          home: BuyerHomeScreen(controller: controller, currentUser: demoUser),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
-    await tester.scrollUntilVisible(find.text('#tomorrow-1'), 200);
-    expect(find.text('#tomorrow-1'), findsOneWidget);
+    expect(find.textContaining('today-1'), findsWidgets);
+    expect(find.textContaining('tomorrow-1'), findsNothing);
   });
 }

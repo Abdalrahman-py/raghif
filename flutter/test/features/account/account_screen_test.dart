@@ -200,26 +200,24 @@ void main() {
   }
 
   Future<void> openDelete(WidgetTester tester) async {
-    await tester.tap(find.byKey(const Key('account-menu')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(Strings.deleteAccountTitle));
+    await tester.ensureVisible(find.byKey(const Key('account-delete')));
+    await tester.tap(find.byKey(const Key('account-delete')));
     await tester.pumpAndSettle();
   }
 
   testWidgets(
-    'privacy, terms and delete-account live in the three-dots menu, not the page',
+    'delete-account is on the page; privacy and terms in the three-dots menu',
     (tester) async {
       await pumpAccount(tester);
 
       expect(find.text(Strings.privacyTitle), findsNothing);
       expect(find.text(Strings.termsTitle), findsNothing);
-      expect(find.text(Strings.deleteAccountTitle), findsNothing);
+      expect(find.byKey(const Key('account-delete')), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('account-menu')));
       await tester.pumpAndSettle();
       expect(find.text(Strings.privacyTitle), findsOneWidget);
       expect(find.text(Strings.termsTitle), findsOneWidget);
-      expect(find.text(Strings.deleteAccountTitle), findsOneWidget);
     },
   );
 
