@@ -19,6 +19,14 @@ Workflow rules this changelog lives by:
 
 ## [Unreleased]
 
+### Changed — 2026-12-01 — Play listing matches the app
+
+- Play screenshots and feature graphic regenerated after the Material 3 colour
+  and shape changes.
+- The Arabic and English full descriptions no longer offer cash at pickup or
+  postponing a booking. Booking is prepaid through Jawwal Pay only, and
+  postponement is hidden in the app.
+
 ### Changed — 2026-12-01 — Every Material 3 colour role set in the brand palette (#74)
 
 - `AppTheme.light` now pins the roles `ColorScheme.fromSeed` still filled on
