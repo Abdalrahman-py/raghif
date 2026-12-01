@@ -121,6 +121,9 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
+    // The shorter store list can leave the button at the viewport's edge.
+    await tester.ensureVisible(find.text(Strings.guestLogin));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(Strings.guestLogin));
     await tester.pumpAndSettle();
     expect(find.byType(LoginScreen), findsOneWidget);

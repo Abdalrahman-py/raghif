@@ -19,6 +19,23 @@ Workflow rules this changelog lives by:
 
 ## [Unreleased]
 
+### Changed — 2026-12-01 — distribution points, compact store cards, app icon
+
+- Wording: every "مخبز" in the app copy is now "نقطة توزيع" (owner: "صاحب
+  نقطة توزيع"), with feminine agreement and the CLDR count forms. Store names
+  are data and unchanged. `dailyLimitReachedOtherStore` no longer prefixes
+  "مخبز" to a store name.
+- Buyer store list: each card is one compact row (icon, name, status dot with
+  the area, and an "احجز ربطة" pill on the left). The card itself opens the
+  details; the separate "عرض" button is gone. About 6 points fit on a phone
+  screen instead of 2–3. Large text still stacks the pill under the name.
+- Guest store list: one surface with divided rows, two lines each, and a thin
+  bar for the share of today's bags left.
+- App icon: `app_icon.png` is now full-bleed (no baked rounded corners, which
+  showed as white slivers on iOS), and Android's adaptive icon uses a
+  mark-only foreground (`app_icon_foreground.png`) on the logo blue
+  `#0068E9` instead of the whole tile on a mismatched `#0369A1`.
+
 ### Fixed — 2026-12-01 — three things the web build showed
 
 - Store-list header counts in Arabic: `10 مخبز متاح اليوم` became

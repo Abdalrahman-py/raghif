@@ -4,9 +4,7 @@ import '../../core/i18n/strings.dart';
 import '../../core/theme/app_shapes.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/status_colors.dart';
-import '../../core/widgets/status_chip.dart';
 import '../../core/widgets/offline_notice.dart';
-import '../../core/widgets/primary_button.dart';
 import '../../domain/models/store_list_entry.dart';
 import '../../domain/models/store_model.dart';
 import '../auth/demo_accounts.dart';
@@ -142,7 +140,7 @@ class _BuyerStoresHomeState extends State<BuyerStoresHome> {
                         const SizedBox(height: AppSpacing.md),
                       ],
                       Text(
-                        showMine ? 'مخابزي' : 'كل المخابز',
+                        showMine ? 'نقاطي' : 'كل نقاط التوزيع',
                         style: textTheme.titleLarge,
                       ),
                       const SizedBox(height: AppSpacing.sm),
@@ -175,7 +173,7 @@ class _BuyerStoresHomeState extends State<BuyerStoresHome> {
                               if (mine.isNotEmpty)
                                 _GovChip(
                                   key: const Key('filter-mine'),
-                                  label: 'مخابزي',
+                                  label: 'نقاطي',
                                   selected: showMine,
                                   onSelected: () => setState(() {
                                     _mine = true;
@@ -352,82 +350,104 @@ class BakeryCard extends StatelessWidget {
         ? Strings.soldOut
         : Strings.storeClosedBadge;
 
+    final colors = StatusColors.of(context);
+    final tone = ok
+        ? colors.onSuccessContainer
+        : store.isOpen && !store.isPaused
+        ? scheme.error
+        : scheme.onSurfaceVariant;
+    final stacked = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+    final reserve = FilledButton(
+      onPressed: ok ? onBuy : null,
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(0, 44),
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        shape: const StadiumBorder(),
+        textStyle: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
+      ),
+      child: const Text(Strings.reserveBagButton),
+    );
+
+    // One compact row: the card itself opens the details, the pill books.
     return Card(
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onOpen,
         child: Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 12),
+          padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 12, 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
                 children: [
-                  CircleAvatar(
-                    radius: 20,
-                    backgroundColor: scheme.primaryContainer,
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: scheme.primaryContainer.withValues(alpha: 0.6),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
                     child: Icon(
                       Icons.storefront_outlined,
                       size: 22,
                       color: scheme.primary,
                     ),
                   ),
-                  const SizedBox(width: AppSpacing.sm),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(store.name, style: textTheme.titleMedium),
-                        if (store.area.isNotEmpty)
-                          Text(store.area, style: textTheme.bodySmall),
+                        Text(
+                          store.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Row(
+                          children: [
+                            // Dot plus word: colour is never the only signal.
+                            Container(
+                              width: 7,
+                              height: 7,
+                              decoration: BoxDecoration(
+                                color: tone,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              label,
+                              style: textTheme.bodySmall?.copyWith(
+                                color: tone,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            if (store.area.isNotEmpty)
+                              Flexible(
+                                child: Text(
+                                  ' · ${store.area}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: textTheme.bodySmall?.copyWith(
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
                       ],
                     ),
                   ),
+                  if (!stacked) ...[const SizedBox(width: 8), reserve],
                 ],
               ),
-              const SizedBox(height: AppSpacing.sm),
-              // Status only: bags left and hours are on the details screen.
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: StatusChip(
-                  text: label,
-                  tone: ok ? StatusTone.success : StatusTone.danger,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              // Side by side normally; stacked once large text would squeeze
-              // the labels.
-              if (MediaQuery.textScalerOf(context).scale(1) > 1.3)
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    PrimaryButton(
-                      text: Strings.reserveBagButton,
-                      onPressed: ok ? onBuy : null,
-                    ),
-                    TextButton(
-                      onPressed: onOpen,
-                      child: const Text('عرض المخبز'),
-                    ),
-                  ],
-                )
-              else
-                Row(
-                  children: [
-                    Expanded(
-                      child: PrimaryButton(
-                        text: Strings.reserveBagButton,
-                        onPressed: ok ? onBuy : null,
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.xs),
-                    TextButton(
-                      onPressed: onOpen,
-                      child: const Text('عرض المخبز'),
-                    ),
-                  ],
-                ),
+              // Large text would squeeze the pill beside the name.
+              if (stacked) ...[const SizedBox(height: 12), reserve],
             ],
           ),
         ),

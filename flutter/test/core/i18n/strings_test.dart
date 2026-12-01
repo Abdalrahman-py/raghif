@@ -12,19 +12,19 @@ void main() {
     String counted(int n, String word) => '${Strings.ltr('$n')} $word';
 
     test('pluralises 3–10 with the plural form', () {
-      expect(summary(10, 960), contains(counted(10, 'مخابز متاحة')));
-      expect(summary(3, 5), contains(counted(3, 'مخابز متاحة')));
+      expect(summary(10, 960), contains(counted(10, 'نقاط توزيع متاحة')));
+      expect(summary(3, 5), contains(counted(3, 'نقاط توزيع متاحة')));
     });
 
     test('uses the singular accusative from 11 up', () {
-      expect(summary(11, 100), contains(counted(11, 'مخبزًا متاحًا')));
+      expect(summary(11, 100), contains(counted(11, 'نقطة توزيع متاحة')));
       expect(summary(10, 960), contains(counted(960, 'رغيفًا متبقيًا')));
     });
 
     test('one keeps the digit, two takes the dual without it', () {
-      expect(summary(1, 1), contains(counted(1, 'مخبز متاح')));
+      expect(summary(1, 1), contains(counted(1, 'نقطة توزيع متاحة')));
       expect(summary(1, 1), contains(counted(1, 'رغيف متبقٍ')));
-      expect(summary(2, 2), contains('مخبزان متاحان'));
+      expect(summary(2, 2), contains('نقطتا توزيع متاحتان'));
       expect(summary(2, 2), contains('رغيفان متبقيان'));
       expect(summary(2, 2), isNot(contains(Strings.ltr('2'))));
     });

@@ -98,7 +98,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Only the bakery bought from is listed, under the first (selected) chip.
-    final mine = find.widgetWithText(FilterChip, 'مخابزي');
+    final mine = find.widgetWithText(FilterChip, 'نقاطي');
     expect(tester.widget<FilterChip>(mine).selected, isTrue);
     expect(find.byType(BakeryCard), findsOneWidget);
 
@@ -151,14 +151,14 @@ void main() {
       await tester.pumpAndSettle();
       // New home: governorate filter chips and bakery cards, no pickers.
       expect(find.text('اختار المحافظة'), findsNothing);
-      expect(find.text('كل المخابز'), findsOneWidget);
+      expect(find.text('كل نقاط التوزيع'), findsOneWidget);
       expect(find.text('مخبز الرمال'), findsOneWidget);
       expect(find.text('مخبز الشاطئ'), findsOneWidget);
       await tester.tap(find.widgetWithText(FilterChip, 'غزة'));
       await tester.pumpAndSettle();
       expect(find.text('مخبز الرمال'), findsOneWidget);
       expect(find.text(Strings.reserveBagButton), findsWidgets);
-      expect(find.text('عرض المخبز'), findsWidgets);
+      expect(find.byType(BakeryCard), findsWidgets);
       // Search by name narrows the list and says so when nothing matches.
       await tester.enterText(find.byKey(const Key('store-search')), 'الرمال');
       await tester.pumpAndSettle();

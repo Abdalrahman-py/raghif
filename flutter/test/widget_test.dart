@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:raghif/features/queue/buyer_stores_home.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:raghif/core/i18n/strings.dart';
@@ -158,7 +159,7 @@ void main() {
 
       // Open a bakery (a pushed route), go back, then sign out from the
       // account tab: the stack must still end up clean.
-      await tester.tap(find.text('عرض المخبز').first);
+      await tester.tap(find.byType(BakeryCard).first);
       await tester.pumpAndSettle();
       expect(find.text(Strings.storeDetailsTitle), findsOneWidget);
       await tester.pageBack();
