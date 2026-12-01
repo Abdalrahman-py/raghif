@@ -19,6 +19,18 @@ Workflow rules this changelog lives by:
 
 ## [Unreleased]
 
+### Added — 2026-12-01 — Play listing art from the real screens
+
+- `flutter/test/visual/play_store_assets_test.dart` renders the store art from
+  the production widgets with the shipped Arabic font: eight 1080×1920 (9:16)
+  screenshots and a 1024×500 feature graphic, written only when
+  `PLAY_ASSET_DIR` is set. No mockups, so the listing cannot drift from the app.
+- `docs/store/assets/play/`: the eight screenshots, the feature graphic and the
+  512×512 icon Play requires, ready to upload.
+- `docs/store/listing.md`: the shot list is now a file table, with the
+  regeneration command; the reviewer-access note no longer mentions a
+  verification code, because number verification is a manual support action.
+
 ### Added — 2026-12-01 — release and Play Store runbook
 
 - `docs/release.md`: who needs what for publishing (the `.aab`, not the

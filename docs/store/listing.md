@@ -202,35 +202,54 @@ some data is retained for legal reasons (payment records,
 Not collected: location, contacts, photos/files (the camera reads QR codes
 on-device and stores nothing), audio, health, web browsing, advertising ID.
 
-## Screenshots — shot list (1080×1920, Arabic UI)
+## Screenshots — 1080×1920, Arabic UI
 
-1. Bakery list with open/closed status.
-2. Bakery details with bags left and the reserve button.
-3. Booking card: "in the queue" state.
-4. Notification: "your turn has come".
-5. Pickup receipt with QR code.
-6. Postpone sheet (today → tomorrow).
-7. Owner queue screen with batches.
-8. Owner QR scan result.
+Ready to upload from `docs/store/assets/play/`, rendered from the real widgets
+(not mockups) by `flutter/test/visual/play_store_assets_test.dart`:
 
-Add a one-line Arabic caption at the top of each frame if you have time;
-plain screenshots are accepted.
+| File | Screen |
+|---|---|
+| `01_store_list.png` | bakery list, open/closed and bags left |
+| `02_store_details.png` | bakery details: photo, 45/300 bags, reserve button |
+| `03_my_booking.png` | booking card, "in the queue" state |
+| `04_your_turn.png` | inbox: "حان دورك، تفضّل بالاستلام" |
+| `05_receipt_qr.png` | pickup receipt with the QR code |
+| `06_postpone.png` | postpone today to tomorrow |
+| `07_owner_queue.png` | owner queue screen with batches |
+| `08_owner_customers.png` | owner's customers and their states |
 
-## Feature graphic (1024×500)
+The owner-side "QR scan result" shot from the old list is not included: a
+widget test cannot run the camera, so the scanner renders its
+camera-unavailable state. `08_owner_customers.png` replaces it. If you want the
+real scan shot, take it by hand on a phone.
 
-App icon on the left, on the brand background, with the line
-"احجز خبزك من البيت" in large type. Keep text away from the edges: Play crops
-it in some placements.
+Regenerate after a UI change (asks for nothing, writes PNGs only when the env
+var is set):
+
+```bash
+cd flutter
+PLAY_ASSET_DIR=../docs/store/assets/play flutter test test/visual/play_store_assets_test.dart
+```
+
+Add a one-line Arabic caption at the top of each frame if you have time; plain
+screenshots are accepted.
+
+## Feature graphic (1024×500) and icon (512×512)
+
+- `docs/store/assets/play/feature_graphic_1024x500.png`: app icon on the navy
+  brand background with "احجز خبزك من البيت" in large type, centred so Play's
+  cropping cannot cut it.
+- `docs/store/assets/play/icon_512.png`: the 512×512 app icon Play requires,
+  downscaled from `flutter/assets/images/app_icon.png`.
 
 ## Reviewer access (App content → App access)
 
 Give Play two working accounts on the live project, with instructions:
 
-- Buyer: phone `[BUYER_PHONE]`, PIN `[BUYER_PIN]`, already verified. If the
-  reviewer must verify a number, give a test number whose SMS code is fixed
-  to `[REVIEWER_VERIFICATION_CODE]`.
-- Payment: tell the reviewer to choose cash on pickup, or give a Jawwal Pay
-  test wallet if Jawwal Pay provides a sandbox.
+- Buyer: phone `[BUYER_PHONE]`, PIN `[BUYER_PIN]`, already verified. Number
+  verification is a manual support action (`admin_set_verification`), so hand
+  Play an account that is already verified rather than a code.
+- Payment: tell the reviewer to choose cash on pickup.
 - Bakery owner: phone `[OWNER_PHONE]`, PIN `[OWNER_PIN]`.
 
 Make sure the owner's bakery is open with stock on review days, so the
