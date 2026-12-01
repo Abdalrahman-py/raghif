@@ -16,7 +16,7 @@ void main() {
   final theme = AppTheme.light;
   final scheme = theme.colorScheme;
 
-  test('every TextTheme role is set and at least 15sp', () {
+  test('every TextTheme role is set, at least 15sp, in the app font', () {
     final t = theme.textTheme;
     final roles = <String, TextStyle?>{
       'displayLarge': t.displayLarge,
@@ -37,6 +37,7 @@ void main() {
     };
     for (final MapEntry(:key, :value) in roles.entries) {
       expect(value?.fontSize, greaterThanOrEqualTo(15), reason: key);
+      expect(value?.fontFamily, 'IBMPlexSansArabic', reason: key);
     }
   });
 
