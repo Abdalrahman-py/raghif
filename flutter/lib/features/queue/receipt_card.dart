@@ -4,6 +4,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../../domain/models/purchase_model.dart';
 import '../../core/i18n/strings.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_shapes.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/status_chip.dart';
 
@@ -53,7 +54,7 @@ class ReceiptCard extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: AppShapes.large,
           border: Border.all(color: AppColors.border),
         ),
         clipBehavior: Clip.antiAlias,
@@ -70,7 +71,7 @@ class ReceiptCard extends StatelessWidget {
                       return Container(
                         decoration: BoxDecoration(
                           color: Colors.white,
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: AppShapes.large,
                           border: Border.all(color: AppColors.border),
                         ),
                         padding: const EdgeInsets.all(12),

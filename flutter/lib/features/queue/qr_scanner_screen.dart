@@ -3,6 +3,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../core/i18n/strings.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_shapes.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/primary_button.dart';
@@ -215,7 +216,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
               SizedBox(
                 height: (constraints.maxHeight * .62).clamp(280.0, 440.0),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(28),
+                  borderRadius: AppShapes.extraLarge,
                   child: Stack(
                     fit: StackFit.expand,
                     children: [

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/i18n/strings.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_shapes.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/primary_button.dart';
@@ -107,7 +108,7 @@ class _StoreDetailsScreenState extends State<StoreDetailsScreen> {
                   padding: const EdgeInsets.all(AppSpacing.md),
                   children: [
                     ClipRRect(
-                      borderRadius: BorderRadius.circular(32),
+                      borderRadius: AppShapes.extraLarge,
                       child: Image.asset(
                         'assets/images/stitch_bread.webp',
                         height: 256,
