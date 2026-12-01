@@ -27,6 +27,11 @@ Workflow rules this changelog lives by:
   postponing a booking. Booking is prepaid through Jawwal Pay only, and
   postponement is hidden in the app.
 
+### Docs — 2026-12-01 — live migration list
+
+- AGENTS.md lists `20261201155000` and `20261201160000` as applied to the
+  live project (both pushed with `supabase db push` on 2026-12-01).
+
 ### Changed — 2026-12-01 — Every Material 3 colour role set in the brand palette (#74)
 
 - `AppTheme.light` now pins the roles `ColorScheme.fromSeed` still filled on
