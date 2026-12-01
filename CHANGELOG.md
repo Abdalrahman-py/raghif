@@ -33,6 +33,23 @@ Workflow rules this changelog lives by:
 - The theme test now checks 4.5:1 contrast on every scheme pair, every
   surface level and the `StatusColors` pairs.
 
+### Changed — 2026-12-01 — One corner scale: Material 3 (issue 76)
+
+- The app uses one corner scale, the Material 3 one already in `AppShapes`
+  and UI_SPEC.md: small 8, medium 12, large 16, extra-large 28; buttons stay
+  pills. Off-scale radius literals now use the tokens: the receipt card and its
+  QR frame (24 and 16 → large 16), the guest home logo tile (18 → large), the
+  store-list icon tile (14 → medium), the store-details hero image (32 →
+  extra-large) and the QR scanner viewport (28 → extra-large). Pending owner
+  confirmation of the scale.
+
+### Changed — 2026-12-01 — TextTheme font test (issue 75)
+
+- All 15 Material 3 `TextTheme` roles were already mapped to `AppTypography`
+  sizes at or above 15sp (commit `7471fb1`). The theme test now also checks
+  that every role uses IBM Plex Sans Arabic, so no stock widget can fall back
+  to Roboto or under the 15sp floor without CI failing. No visual change.
+
 ### Removed — 2026-12-01 — Demo and simulated sign-up and payment paths
 
 - The login screen no longer offers demo accounts (`SHOW_DEMO_ACCOUNTS`, the

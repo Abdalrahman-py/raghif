@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../core/i18n/strings.dart';
 import '../../core/support/support_contact.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_shapes.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/primary_button.dart';
@@ -123,7 +124,7 @@ class _GuestHomeScreenState extends State<GuestHomeScreen> {
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
                           color: AppColors.accentContainer,
-                          borderRadius: BorderRadius.circular(18),
+                          borderRadius: AppShapes.large,
                         ),
                         child: SvgPicture.asset(
                           'assets/images/stitch_loaf.svg',

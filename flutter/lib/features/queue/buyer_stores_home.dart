@@ -386,7 +386,7 @@ class BakeryCard extends StatelessWidget {
                     height: 44,
                     decoration: BoxDecoration(
                       color: scheme.primaryContainer.withValues(alpha: 0.6),
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: AppShapes.medium,
                     ),
                     child: Icon(
                       Icons.storefront_outlined,
