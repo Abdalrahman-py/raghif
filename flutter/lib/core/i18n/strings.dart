@@ -1,3 +1,5 @@
+import 'package:intl/intl.dart';
+
 /// Arabic-only app — no toggle, no second language. Every UI string funnels
 /// through this class so there's one place to fix wording instead of
 /// scattered literals per screen. Mirrors app/.../i18n/Strings.kt.
@@ -146,23 +148,31 @@ class Strings {
   static const guestRetry = 'إعادة المحاولة';
   static const guestNoStores = 'لا توجد مخابز معروضة الآن';
   static String guestSummary(int stores, int bags) =>
-      '${_count(stores, 'مخبز متاح', 'مخبزان متاحان', 'مخابز متاحة', 'مخبزًا متاحًا')}'
+      '${_count(stores, 'مخبز متاح', 'مخبزان متاحان', 'مخابز متاحة', 'مخبزًا متاحًا', 'مخبزٍ متاحٍ')}'
       ' · '
-      '${_count(bags, 'رغيف متبقٍ', 'رغيفان متبقيان', 'أرغفة متبقية', 'رغيفًا متبقيًا')}';
+      '${_count(bags, 'رغيف متبقٍ', 'رغيفان متبقيان', 'أرغفة متبقية', 'رغيفًا متبقيًا', 'رغيفٍ متبقٍ')}';
 
-  /// Arabic counts three ways after two: 3–10 take the plural, 11 and up take
-  /// the singular accusative. "10 مخبز" reads as broken Arabic.
+  /// Arabic count forms by CLDR rule (intl's `Intl.plural`): the dual drops the
+  /// digit, n % 100 in 3–10 takes the plural, 11–99 the singular accusative,
+  /// and the rest (100, 101, 200, 1000…) the singular genitive.
   static String _count(
     int n,
     String one,
     String two,
     String few,
     String many,
+    String other,
   ) {
-    if (n == 1) return '${ltr('$n')} $one';
-    if (n == 2) return two;
-    if (n >= 3 && n <= 10) return '${ltr('$n')} $few';
-    return '${ltr('$n')} $many';
+    final digits = ltr('$n');
+    return Intl.plural(
+      n,
+      locale: 'ar',
+      one: '$digits $one',
+      two: two,
+      few: '$digits $few',
+      many: '$digits $many',
+      other: '$digits $other',
+    );
   }
   static const guestSummaryNone = 'لا توجد أرغفة متاحة الآن';
   static const guestHowTitle = 'كيف يعمل رغيف؟';

@@ -21,11 +21,24 @@ void main() {
       expect(summary(10, 960), contains(counted(960, 'رغيفًا متبقيًا')));
     });
 
-    test('one and two drop the digit', () {
-      expect(summary(1, 1), contains('مخبز متاح'));
-      expect(summary(1, 1), contains('رغيف متبقٍ'));
+    test('one keeps the digit, two takes the dual without it', () {
+      expect(summary(1, 1), contains(counted(1, 'مخبز متاح')));
+      expect(summary(1, 1), contains(counted(1, 'رغيف متبقٍ')));
       expect(summary(2, 2), contains('مخبزان متاحان'));
       expect(summary(2, 2), contains('رغيفان متبقيان'));
+      expect(summary(2, 2), isNot(contains(Strings.ltr('2'))));
+    });
+
+    test('hundreds follow n % 100', () {
+      // 100, 101, 102, 200, 1000: singular genitive.
+      for (final n in [100, 101, 102, 200, 1000]) {
+        expect(summary(1, n), contains(counted(n, 'رغيفٍ متبقٍ')));
+      }
+      // 103–110: plural, like 3–10.
+      expect(summary(1, 103), contains(counted(103, 'أرغفة متبقية')));
+      expect(summary(1, 110), contains(counted(110, 'أرغفة متبقية')));
+      // 111–199: singular accusative, like 11–99.
+      expect(summary(1, 111), contains(counted(111, 'رغيفًا متبقيًا')));
     });
 
     test('digits sit inside a left-to-right isolate', () {

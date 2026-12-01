@@ -22,9 +22,11 @@ Workflow rules this changelog lives by:
 ### Fixed — 2026-12-01 — three things the web build showed
 
 - Store-list header counts in Arabic: `10 مخبز متاح اليوم` became
-  `10 مخابز متاحة · 960 رغيفًا متبقيًا`. Counts now take the dual (مخبزان),
-  the plural for 3–10, and the singular accusative from 11 up; digits stay
-  inside a left-to-right isolate.
+  `10 مخابز متاحة · 960 رغيفًا متبقيًا`. Counts follow the CLDR Arabic rule
+  through `Intl.plural`: the dual (مخبزان), the plural when n % 100 is 3–10,
+  the singular accusative for 11–99, and the singular genitive for 100, 101,
+  200, 1000 and the like (`100 رغيفٍ متبقٍ`); digits stay inside a
+  left-to-right isolate. The header no longer says "اليوم".
 - Purchase window read backwards under RTL (`14:00 - 06:00`): the whole range
   is now one LTR isolate with an en dash, so it reads `06:00 – 14:00`.
 - The web build claimed "لا يوجد اتصال بالإنترنت" on every launch: the
