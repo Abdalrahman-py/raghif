@@ -19,6 +19,20 @@ Workflow rules this changelog lives by:
 
 ## [Unreleased]
 
+### Changed — 2026-12-01 — Every Material 3 colour role set in the brand palette (#74)
+
+- `AppTheme.light` now pins the roles `ColorScheme.fromSeed` still filled on
+  its own. The secondary family is brand slate/neutral, not lavender. This
+  affects progress-indicator tracks, tonal buttons and segmented selections.
+  Tertiary is amber, not brick red. The surface ladder (`surfaceDim`,
+  `surfaceBright`, `surfaceContainer*`) uses the app's blue-grey; it reaches
+  the account menu, dropdown menus, the Switch's off track and `Card.filled`.
+  Snackbars use navy for `inverseSurface`. `surfaceTint` is transparent.
+- Brand surfaces, text and cards are unchanged. Only stock-widget defaults
+  that showed fromSeed's lavender move.
+- The theme test now checks 4.5:1 contrast on every scheme pair, every
+  surface level and the `StatusColors` pairs.
+
 ### Changed — 2026-12-01 — One corner scale: Material 3 (issue 76)
 
 - The app uses one corner scale, the Material 3 one already in `AppShapes`

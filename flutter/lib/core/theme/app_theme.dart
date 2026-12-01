@@ -32,16 +32,46 @@ class AppTheme {
           // fidelity's onPrimaryContainer is light (made for its saturated
           // container), unreadable on the pale brand container.
           onPrimaryContainer: AppColors.accentPressed,
+          // fidelity's secondary family is lavender (#B0BEFE container); stock
+          // progress tracks, tonal buttons and segmented selections read it.
+          secondary: AppColors.slate,
+          onSecondary: AppColors.statusOn,
+          secondaryContainer: AppColors.neutralContainer,
+          onSecondaryContainer: AppColors.navy,
+          // fidelity's tertiary is a brick red that reads as an error. Nothing
+          // reads tertiary today; if something does, it shows as amber.
+          tertiary: AppColors.warning,
+          onTertiary: AppColors.statusOn,
+          tertiaryContainer: AppColors.warningContainer,
+          onTertiaryContainer: AppColors.onWarningContainer,
+          // The surface ladder in the brand's blue-grey instead of fromSeed's
+          // lavender greys. Menus (surfaceContainer) sit a step lighter than
+          // the ground so they stand off the app bar; the Switch's off track
+          // and Card.filled read surfaceContainerHighest.
           surface: AppColors.background,
+          surfaceBright: AppColors.warmSurface,
+          surfaceDim: AppColors.border,
           surfaceContainerLowest: AppColors.surface,
+          surfaceContainerLow: AppColors.warmSurface,
+          surfaceContainer: AppColors.warmSurface,
+          surfaceContainerHigh: AppColors.neutralContainer,
+          surfaceContainerHighest: AppColors.border,
           onSurface: AppColors.textPrimary,
           onSurfaceVariant: AppColors.textSecondary,
+          // Snackbars: navy instead of fromSeed's purple-grey.
+          inverseSurface: AppColors.navy,
+          onInverseSurface: AppColors.background,
+          // No elevation tint anywhere: tone, not tint, separates surfaces.
+          surfaceTint: Colors.transparent,
           outline: AppColors.inputBorder,
           outlineVariant: AppColors.border,
           error: AppColors.danger,
           onError: AppColors.statusOn,
           errorContainer: AppColors.dangerContainer,
           onErrorContainer: AppColors.onDangerContainer,
+          // Left from fromSeed on purpose: inversePrimary (7.9:1 on navy,
+          // tested), shadow, scrim, and the *Fixed / *FixedDim roles, which
+          // no stock widget reads.
         );
     // Cards, sheets, dialogs and the bottom bar sit white on the #EEF2F6
     // ground; the stock defaults (surfaceContainerLow/High) are near the
