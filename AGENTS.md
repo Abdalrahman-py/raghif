@@ -33,7 +33,9 @@ cover product intent.
   `20261027142000` update_my_profile, `20261027143000` postpone_purchase,
   `20261029120000` harden_table_privileges, `20261108120000` drop_national_id,
   `20261108150000` drop_realtime, `20261201120000` delete_my_account,
-  `20261201150000` disable_postponement.
+  `20261201150000` disable_postponement, `20261201155000`
+  drop_simulated_payment_and_verification, `20261201160000`
+  close_booking_until_jawwal_pay.
 - The hosted Supabase MCP server is scoped to project `mgmerkaokkffsypnkryj` by
   its URL. Do not pass a `project_id` argument; the tool schema has no such
   field.
