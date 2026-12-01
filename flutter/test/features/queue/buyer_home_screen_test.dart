@@ -6,7 +6,6 @@ import 'package:mocktail/mocktail.dart';
 import 'package:raghif/core/i18n/strings.dart';
 import 'package:raghif/core/theme/app_theme.dart';
 import 'package:raghif/domain/models/purchase_model.dart';
-import 'package:raghif/domain/models/store_model.dart';
 import 'package:raghif/domain/repositories/queue_repository.dart';
 import 'package:raghif/features/auth/bloc/auth_bloc.dart';
 import 'package:raghif/features/auth/current_user.dart';
@@ -170,7 +169,6 @@ void main() {
   testWidgets('payment chip: paid only when prepaid through the wallet', (
     tester,
   ) async {
-    final cashDue = Strings.cashDueChip(StoreModel.defaultBagPrice);
     for (final (method, paid) in [
       ('jawwal_pay', true),
       ('simulated', false),
@@ -186,7 +184,8 @@ void main() {
         paid ? findsOneWidget : findsNothing,
         reason: '$method',
       );
-      expect(find.text(cashDue), paid ? findsNothing : findsOneWidget);
+      // No cash wording: an unpaid booking shows no payment chip.
+      expect(find.textContaining('نقد'), findsNothing);
       await tester.pumpWidget(const SizedBox());
     }
   });

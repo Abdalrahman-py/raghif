@@ -218,6 +218,7 @@ class Strings {
   static const myOrderTodayTitle = 'طلبي اليوم';
   static const showReceiptButton = 'اعرض وصل الاستلام';
   static const reserveBagButton = 'احجز ربطة';
+  static const bookingOpensSoon = 'الحجز يُفتح قريبًا مع الدفع عبر جوال باي';
   static const storeClosedLabel = 'المخبز مغلق حالياً';
 
   // Purchase
@@ -238,23 +239,16 @@ class Strings {
   static String payWalletButton(double price) => 'ادفع ${shekels(price)} شيكل';
   static const paidAlready = 'تم الدفع عبر جوال باي';
   static const ownerPaidBadge = 'مدفوع مسبقًا';
-  static const ownerCashBadge = 'يدفع نقدًا';
-  static const scanPaidAlready = 'مدفوع مسبقًا عبر المحفظة: لا تأخذ نقدًا';
-  static const scanTakeCash = 'غير مدفوع: خذ ثمن الرغيف نقدًا';
-  static const cashOnPickupTitle = 'الدفع عند الاستلام';
+  static const ownerCashBadge = 'غير مدفوع';
+  static const scanPaidAlready = 'مدفوع مسبقًا عبر جوال باي';
+  static const scanTakeCash = 'غير مدفوع';
 
   /// A whole price reads "3", not "3.00".
   static String shekels(double amount) => amount == amount.roundToDouble()
       ? amount.toInt().toString()
       : amount.toStringAsFixed(2);
-  static String cashOnPickupBody(double price) =>
-      'ادفع ${shekels(price)} شيكل نقدًا للمخبز عند استلام رغيفك. لا يُطلب منك أي دفع الآن.';
   static String cashCollected(double amount) =>
       'المحصَّل نقدًا: ${shekels(amount)} شيكل';
-  static String cashDueChip(double price) =>
-      'نقدًا عند الاستلام: ${shekels(price)} شيكل';
-  static String amountDueAtPickup(double price) =>
-      'المطلوب عند الاستلام: ${shekels(price)} شيكل نقدًا';
 
   // Confirmation
   static const confirmationTitle = 'تأكيد الحجز';
@@ -391,9 +385,6 @@ class Strings {
 
   // Payment on the receipt
   static const receiptPaymentLabel = 'الدفع';
-  static const paymentMethodCash = 'نقدًا عند الاستلام';
-  static const paymentMethodSimulated =
-      'جوال باي (تجريبي): الدفع نقدًا عند الاستلام';
 
   // Owner customers
   static const customersTitle = 'سجل الزبائن';

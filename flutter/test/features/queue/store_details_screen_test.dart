@@ -128,16 +128,13 @@ void main() {
 
     expect(find.text(Strings.myOrderTodayTitle), findsOneWidget);
     expect(find.text(Strings.orderReady), findsNothing);
-    // Booked is not paid: cash is due unless prepaid through the wallet.
+    // Booked is not paid, and there is no cash at pickup to mention.
     expect(find.text(Strings.paidBadge), findsNothing);
-    expect(
-      find.text(Strings.cashDueChip(StoreModel.defaultBagPrice)),
-      findsOneWidget,
-    );
+    expect(find.textContaining('نقد'), findsNothing);
     expect(find.text(Strings.showReceiptButton), findsOneWidget);
   });
 
-  testWidgets('a prepaid order today says paid, with no cash due', (
+  testWidgets('a prepaid order today says paid, with no cash wording', (
     tester,
   ) async {
     final entry = StoreListEntry(
@@ -150,10 +147,7 @@ void main() {
     await pumpDetails(tester, entry);
 
     expect(find.text(Strings.paidBadge), findsOneWidget);
-    expect(
-      find.text(Strings.cashDueChip(StoreModel.defaultBagPrice)),
-      findsNothing,
-    );
+    expect(find.textContaining('نقد'), findsNothing);
   });
 
   testWidgets('no order section for a store the buyer is not using today', (

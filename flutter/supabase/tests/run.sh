@@ -31,4 +31,5 @@ psql < review_fixes.sql
 psql < publish_hardening.sql
 psql < two_bookings.sql
 psql < delete_my_account.sql
+psql < booking_closed.sql
 echo "SQL tests passed"

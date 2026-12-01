@@ -1,5 +1,8 @@
 -- Rollback-only checks for 20261109120000_payment_and_grant_review_fixes.
 begin;
+-- Booking is closed in production (20261201160000_close_booking_until_jawwal_pay);
+-- this suite re-enables it only inside its own rolled-back transaction.
+grant execute on function public.reserve_bag(uuid, date) to authenticated;
 
 create function pg_temp.as_user(uid uuid, r text default 'authenticated') returns void
   language plpgsql as $$

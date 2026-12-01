@@ -23,7 +23,7 @@ void main() {
     expect(PendingBooking.take(), isNull);
   });
 
-  testWidgets('a bakery chosen before signing up opens its booking summary', (
+  testWidgets('a bakery chosen before signing up says booking opens with Jawwal Pay', (
     tester,
   ) async {
     final harness = buildQueueHarness();
@@ -52,15 +52,16 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // The bag is reserved and its receipt opens (cash at pickup).
-    expect(find.byType(ConfirmationScreen), findsOneWidget);
-    expect(find.text('راجع حجزك'), findsNothing);
+    // Booking is closed until Jawwal Pay: the buyer is told, nothing is
+    // reserved and no receipt opens.
+    expect(find.text(Strings.bookingOpensSoon), findsOneWidget);
+    expect(find.byType(ConfirmationScreen), findsNothing);
     expect(
       await harness.controller.blockingPurchaseFor(
         seededBuyerId,
         todayDateString(),
       ),
-      isNotNull,
+      isNull,
     );
   });
 

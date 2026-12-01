@@ -97,13 +97,16 @@ cover product intent.
   migrations, `functions/admin-api`): an admin approves a new account, or texts
   a code from their own phone. `admin_set_verification` already sets the
   column. Do not reintroduce a client-side or fixed-code check.
-- Payment is cash at pickup only. The simulated Jawwal Pay screens and
-  `record_wallet_payment` (which wrote `provider = 'simulated'`) were removed in
-  `20261201130000`. The real merchant integration waits on Jawwal Pay's manual;
-  when it comes, record the payment from the server after the provider confirms
-  the charge, for the buyer's own account phone only, never a typed number.
-  Never show a successful charge that did not happen. Old `simulated` rows are
-  shown as cash due and become cash rows on collection.
+- Booking is closed until the Jawwal Pay API is connected (owner's decision,
+  2026-12-01): a receipt exists only for a booking prepaid through Jawwal Pay,
+  and there is no cash at pickup. The app's buy button only says booking opens
+  with Jawwal Pay; `20261201160000` revokes `reserve_bag` from clients (SQL
+  suites re-grant it inside their rollback). The simulated Jawwal Pay screens
+  and `record_wallet_payment` were removed in `20261201130000`. When the
+  merchant manual arrives: charge the buyer's own account phone only (never a
+  typed number), record the payment from the server after the provider
+  confirms it, create the booking only then, and re-grant `reserve_bag` (or its
+  successor) in a migration. Never show a charge that did not happen.
 - There is no Realtime. Do not re-add a channel or a polling timer: it costs
   server RAM per connection and mobile data on weak networks. Freshness comes
   from reading on open, pull-to-refresh, own actions, pushes and app resume.
