@@ -1,5 +1,5 @@
 -- Rollback-only checks for wallet payments: the simulated client path is gone
--- (20261201130000), and legacy simulated rows still count as cash on pickup.
+-- (20261201155000), and legacy simulated rows still count as cash on pickup.
 begin;
 
 create function pg_temp.as_user(uid uuid, r text default 'authenticated') returns void

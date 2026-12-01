@@ -37,7 +37,7 @@ Workflow rules this changelog lives by:
   successful") and the payment choice sheet are gone.
 - New buyers are no longer asked for the fixed code `1234` before booking; the
   wallet verification screen is gone. Sign-up is still phone plus a 4-digit PIN.
-- Migration `20261201130000_drop_simulated_payment_and_verification` drops
+- Migration `20261201155000_drop_simulated_payment_and_verification` drops
   `record_wallet_payment` and `verify_my_wallet`. SQL suites updated.
 - AGENTS.md: verification (manual, in the admin backend, later) and closed
   booking until Jawwal Pay are recorded as open issues.

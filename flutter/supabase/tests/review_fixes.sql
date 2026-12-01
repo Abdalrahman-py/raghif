@@ -71,7 +71,7 @@ select public.record_scan('a8000000-0000-0000-0000-000000000001', 'invalidCode')
 select pg_temp.must_fail($$select public.record_scan('a8000000-0000-0000-0000-000000000001', 'madeUp')$$, 'unknown scan outcome');
 
 -- 1. Buyer 1 has a legacy simulated wallet row (record_wallet_payment, dropped
---    in 20261201130000, wrote these); buyer 2 has a real provider payment
+--    in 20261201155000, wrote these); buyer 2 has a real provider payment
 --    (written directly, as a future provider callback would); buyer 3 pays
 --    nothing up front.
 reset role;
