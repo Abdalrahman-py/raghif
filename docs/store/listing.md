@@ -80,13 +80,12 @@ them that the code does not keep yet (checked 2026-12-01):
 • اختر مخبزًا قريبًا من القائمة، وشاهد إن كان مفتوحًا وفيه خبز متاح.
 • احجز ربطتك لليوم بضغطة واحدة.
 • ينادي المخبز الحاجزين على دفعات، ويصلك إشعار عندما يحين دورك.
-• ادفع عبر جوال باي من التطبيق، أو نقدًا عند الاستلام.
+• ادفع ثمن الربطة مسبقًا عبر جوال باي من التطبيق.
 • اعرض رمز الاستلام (QR) في المخبز واستلم ربطتك.
 
 عادل للجميع
 • حجز واحد لكل شخص في اليوم، في كل المخابز.
 • الكمية اليومية يحددها كل مخبز، ويظهر لك ما بقي منها.
-• لا تستطيع الذهاب اليوم؟ أجّل حجزك إلى الغد مرة واحدة دون أن تفقد مكانك.
 
 مصمم للظروف الصعبة
 • يعمل على الشبكات الضعيفة ويستهلك بيانات قليلة.
@@ -131,13 +130,12 @@ How it works
 • Pick a nearby bakery and see whether it is open and has bread left.
 • Book today's bag with one tap.
 • The bakery calls people in batches, and you get a notification when it's your turn.
-• Pay with Jawwal Pay in the app, or in cash on pickup.
+• Pay for your bag in advance with Jawwal Pay in the app.
 • Show your pickup QR code at the bakery and collect your bag.
 
 Fair for everyone
 • One booking per person per day, across all bakeries.
 • Each bakery sets its own daily quantity, and you can see how much is left.
-• Can't make it today? Postpone your booking to tomorrow, once, without losing it.
 
 Built for hard conditions
 • Works on weak networks and uses little mobile data.

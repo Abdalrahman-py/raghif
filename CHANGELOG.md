@@ -19,6 +19,14 @@ Workflow rules this changelog lives by:
 
 ## [Unreleased]
 
+### Changed — 2026-12-01 — Play listing matches the app
+
+- Play screenshots and feature graphic regenerated after the Material 3 colour
+  and shape changes.
+- The Arabic and English full descriptions no longer offer cash at pickup or
+  postponing a booking. Booking is prepaid through Jawwal Pay only, and
+  postponement is hidden in the app.
+
 ### Docs — 2026-12-01 — live migration list
 
 - AGENTS.md lists `20261201155000` and `20261201160000` as applied to the
