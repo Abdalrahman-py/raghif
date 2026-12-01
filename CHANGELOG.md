@@ -19,6 +19,16 @@ Workflow rules this changelog lives by:
 
 ## [Unreleased]
 
+### Changed — 2026-12-01 — One corner scale: Material 3 (issue 76)
+
+- The app uses one corner scale, the Material 3 one already in `AppShapes`
+  and UI_SPEC.md: small 8, medium 12, large 16, extra-large 28; buttons stay
+  pills. Off-scale radius literals now use the tokens: the receipt card and its
+  QR frame (24 and 16 → large 16), the guest home logo tile (18 → large), the
+  store-list icon tile (14 → medium), the store-details hero image (32 →
+  extra-large) and the QR scanner viewport (28 → extra-large). Pending owner
+  confirmation of the scale.
+
 ### Changed — 2026-12-01 — TextTheme font test (issue 75)
 
 - All 15 Material 3 `TextTheme` roles were already mapped to `AppTypography`
