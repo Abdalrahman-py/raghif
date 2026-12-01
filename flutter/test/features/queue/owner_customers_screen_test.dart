@@ -7,7 +7,6 @@ import 'package:raghif/core/i18n/strings.dart';
 import 'package:raghif/core/theme/app_theme.dart';
 import 'package:raghif/domain/models/user_model.dart';
 import 'package:raghif/features/auth/bloc/auth_bloc.dart';
-import 'package:raghif/features/auth/demo_accounts.dart';
 import 'package:raghif/features/navigation/owner_shell.dart';
 import 'package:raghif/features/queue/owner_customers_screen.dart';
 import 'package:raghif/features/queue/owner_history_screen.dart';
@@ -155,8 +154,8 @@ void main() {
         const Authenticated(
           UserModel(
             id: seededOwnerId,
-            phone: demoOwnerPhone,
-            name: demoOwnerName,
+            phone: '0599222222',
+            name: 'صاحب المخبز',
             role: UserRole.owner,
             verificationStatus: VerificationStatus.verified,
           ),

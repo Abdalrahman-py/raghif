@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:raghif/core/i18n/strings.dart';
-import 'package:raghif/features/auth/demo_accounts.dart';
+import 'package:raghif/features/auth/current_user.dart';
 import 'package:raghif/features/queue/confirmation_screen.dart';
 import 'package:raghif/domain/models/purchase_model.dart';
 import 'package:raghif/features/queue/receipt_card.dart';
@@ -16,10 +16,9 @@ Widget wrapWithMaterial(Widget child) {
 }
 
 void main() {
-  const testUser = DemoUser(
+  const testUser = CurrentUser(
     id: seededBuyerId,
     phone: '0599111111',
-    pin: '1234',
     role: UserRole.buyer,
     name: 'أحمد محمود',
   );

@@ -12,7 +12,7 @@ import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/primary_button.dart';
 import '../../core/widgets/secondary_button.dart';
 import '../../core/widgets/status_chip.dart';
-import '../auth/demo_accounts.dart';
+import '../auth/current_user.dart';
 import '../../domain/models/purchase_model.dart';
 import '../../domain/models/store_model.dart';
 import 'qr_payload.dart';
@@ -33,7 +33,7 @@ class ConfirmationScreen extends StatefulWidget {
 
   final QueueController controller;
   final String purchaseId;
-  final DemoUser currentUser;
+  final CurrentUser currentUser;
 
   /// Why this receipt opened instead of a new booking ("already booked
   /// today"). Shown inline under the headline: a SnackBar would sit on top of

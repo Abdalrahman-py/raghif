@@ -63,9 +63,6 @@ class Strings {
   static const otpError = 'رمز التحقق غير صحيح';
   static String demoOtpBanner(String code) =>
       'رمز تجريبي (لم يتم إرسال رسالة نصية): $code';
-  static const demoAccountsTitle = 'حسابات تجريبية';
-  static const demoBuyerLabel = 'مشتري';
-  static const demoOwnerLabel = 'صاحب المخبز';
 
   static const nameLabel = 'الاسم';
   static const registerButton = 'تسجيل حساب جديد';
@@ -108,7 +105,6 @@ class Strings {
   /// dead-looking button, and the code can't be requested repeatedly.
   static String resendOtpIn(int seconds) => 'إعادة الإرسال بعد $seconds ثانية';
   static const demoOtpTapToFill = 'اضغط لتعبئة الرمز';
-  static String fillDemoAccount(String label) => 'تعبئة بيانات $label';
 
   // Registration — per-field messages, so a blank form names the field that is
   // missing instead of printing one blanket sentence.

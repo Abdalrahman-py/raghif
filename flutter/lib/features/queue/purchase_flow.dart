@@ -6,7 +6,7 @@ import '../../core/widgets/primary_button.dart';
 import '../../core/widgets/secondary_button.dart';
 import '../../domain/models/purchase_model.dart';
 import '../../domain/repositories/queue_repository.dart';
-import '../auth/demo_accounts.dart';
+import '../auth/current_user.dart';
 import '../payment/payment_number_screen.dart';
 import 'confirmation_screen.dart';
 import 'queue_controller.dart';
@@ -32,7 +32,7 @@ bool _reserving = false;
 Future<void> startPurchase(
   BuildContext context, {
   required QueueController controller,
-  required DemoUser currentUser,
+  required CurrentUser currentUser,
   required String storeId,
 }) async {
   if (_reserving) return;
@@ -80,7 +80,7 @@ Future<void> startPurchase(
 void _openReceipt(
   NavigatorState navigator,
   QueueController controller,
-  DemoUser currentUser,
+  CurrentUser currentUser,
   String purchaseId, {
   String? notice,
 }) => navigator.push(
@@ -99,7 +99,7 @@ void _openReceipt(
 Future<PurchaseModel?> _reserve(
   BuildContext context, {
   required QueueController controller,
-  required DemoUser currentUser,
+  required CurrentUser currentUser,
   required String storeId,
 }) async {
   final navigator = Navigator.of(context);

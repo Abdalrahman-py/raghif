@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raghif/core/i18n/strings.dart';
-import 'package:raghif/features/auth/demo_accounts.dart';
+import 'package:raghif/features/auth/current_user.dart';
 import 'package:raghif/features/payment/mock_jawwal_pay_service.dart';
 import 'package:raghif/features/payment/payment_number_screen.dart';
 import 'package:raghif/features/queue/confirmation_screen.dart';
@@ -95,10 +95,9 @@ void main() {
   });
 
   group('Buying a bag: reserve first, then choose payment', () {
-    const testUser = DemoUser(
+    const testUser = CurrentUser(
       id: seededBuyerId,
       phone: '0599111111',
-      pin: '1234',
       role: UserRole.buyer,
       name: 'أحمد ناصر',
     );

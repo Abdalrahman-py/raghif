@@ -10,7 +10,7 @@ import 'package:raghif/domain/models/store_list_entry.dart';
 import 'package:raghif/domain/models/store_model.dart';
 import 'package:raghif/domain/repositories/queue_repository.dart';
 import 'package:raghif/features/auth/bloc/auth_bloc.dart';
-import 'package:raghif/features/auth/demo_accounts.dart';
+import 'package:raghif/features/auth/current_user.dart';
 import 'package:raghif/features/queue/queue_controller.dart';
 import 'package:raghif/core/widgets/primary_button.dart';
 import 'package:raghif/features/queue/store_details_screen.dart';
@@ -24,10 +24,9 @@ void main() {
   late MockAuthBloc authBloc;
   late QueueController controller;
 
-  const demoUser = DemoUser(
+  const demoUser = CurrentUser(
     id: 'user-buyer',
-    phone: demoBuyerPhone,
-    pin: '1234',
+    phone: '0599111111',
     role: UserRole.buyer,
     name: 'أحمد ناصر',
   );

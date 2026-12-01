@@ -19,7 +19,7 @@ import 'write_guard.dart';
 import 'confirm_action.dart';
 import '../account/account_screen.dart';
 import '../auth/bloc/auth_bloc.dart';
-import '../auth/demo_accounts.dart';
+import '../auth/current_user.dart';
 import '../navigation/inbox_navigation.dart';
 import '../../core/di/injection.dart';
 import '../../domain/repositories/notification_repository.dart';
@@ -235,10 +235,9 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
               openInbox(
                 context,
                 widget.controller,
-                DemoUser(
+                CurrentUser(
                   id: u.id,
                   phone: u.phone,
-                  pin: '',
                   role: u.role,
                   name: u.name,
                 ),

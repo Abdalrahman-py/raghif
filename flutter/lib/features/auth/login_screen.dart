@@ -13,15 +13,9 @@ import '../../core/widgets/labeled_field.dart';
 import '../../core/widgets/primary_button.dart';
 import '../../core/widgets/status_chip.dart';
 import 'bloc/auth_bloc.dart';
-import 'demo_accounts.dart';
 import 'registration_screen.dart';
 
 enum _Step { id, pin }
-
-/// The demo-account shortcut (PIN 1234, in the repository) exists for local
-/// work and demos only. Release builds leave it out; opt in with
-/// `--dart-define=SHOW_DEMO_ACCOUNTS=true`.
-const bool kShowDemoAccounts = bool.fromEnvironment('SHOW_DEMO_ACCOUNTS');
 
 /// One question per screen: who are you (national ID), then your PIN. A
 /// forgotten PIN is reset by support (there is no SMS gateway, and a code shown
@@ -29,11 +23,7 @@ const bool kShowDemoAccounts = bool.fromEnvironment('SHOW_DEMO_ACCOUNTS');
 ///
 /// Errors sit on the field they belong to, with the recovery next to them.
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key, this.showDemoAccounts = kShowDemoAccounts});
-
-  /// Whether the demo-account shortcut is offered ([kShowDemoAccounts] by
-  /// default; tests pass it explicitly).
-  final bool showDemoAccounts;
+  const LoginScreen({super.key});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -172,85 +162,6 @@ class _LoginScreenState extends State<LoginScreen> {
     Navigator.of(
       context,
     ).push(MaterialPageRoute(builder: (_) => const RegistrationScreen()));
-  }
-
-  /// Pilot credentials for testing. One tap signs in — the alternative is
-  /// copying nine digits off a sheet by hand on the phone under test.
-  Future<void> _showDemoAccounts() async {
-    final picked = await showModalBottomSheet<({String id, String pin})>(
-      context: context,
-      showDragHandle: true,
-      builder: (sheetContext) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            0,
-            AppSpacing.lg,
-            AppSpacing.md,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                Strings.demoAccountsTitle,
-                style: Theme.of(sheetContext).textTheme.titleMedium,
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              _demoRow(
-                sheetContext,
-                Strings.demoBuyerLabel,
-                demoBuyerPhone,
-                demoBuyerPin,
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              _demoRow(
-                sheetContext,
-                demoBuyer2Name,
-                demoBuyer2Phone,
-                demoBuyer2Pin,
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              _demoRow(
-                sheetContext,
-                Strings.demoOwnerLabel,
-                demoOwnerPhone,
-                demoOwnerPin,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (picked == null || !mounted) return;
-    setState(() {
-      _idController.text = picked.id;
-      _pinController.text = picked.pin;
-      _step = _Step.pin;
-      _idError = _pinError = _formError = null;
-    });
-    _submitPin();
-  }
-
-  Widget _demoRow(BuildContext sheet, String label, String id, String pin) {
-    return Semantics(
-      button: true,
-      label: Strings.fillDemoAccount(label),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppSpacing.xs),
-        onTap: () => Navigator.of(sheet).pop((id: id, pin: pin)),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 56),
-          child: Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: Text(
-              '$label — $id / $pin',
-              style: Theme.of(sheet).textTheme.bodyLarge,
-            ),
-          ),
-        ),
-      ),
-    );
   }
 
   // --- build --------------------------------------------------------------
@@ -465,16 +376,6 @@ class _LoginScreenState extends State<LoginScreen> {
             child: const Text(Strings.createAccountLink),
           ),
         ),
-        if (widget.showDemoAccounts)
-          Center(
-            child: TextButton(
-              onPressed: _showDemoAccounts,
-              child: Text(
-                Strings.demoAccountsTitle,
-                style: TextStyle(color: AppColors.textSecondary),
-              ),
-            ),
-          ),
       ],
     );
   }

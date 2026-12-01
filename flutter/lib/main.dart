@@ -9,7 +9,7 @@ import 'core/onboarding/onboarding_store.dart';
 import 'core/theme/app_theme.dart';
 import 'core/widgets/offline_notice.dart';
 import 'features/auth/bloc/auth_bloc.dart';
-import 'features/auth/demo_accounts.dart';
+import 'features/auth/current_user.dart';
 import 'features/guest/guest_home_screen.dart';
 import 'features/guest/pending_booking.dart';
 import 'features/onboarding/onboarding_screen.dart';
@@ -136,10 +136,9 @@ class _RaghifAppState extends State<RaghifApp> {
                   );
                 }
 
-                final demoUser = DemoUser(
+                final demoUser = CurrentUser(
                   id: state.user.id,
                   phone: state.user.phone,
-                  pin: '',
                   role: state.user.isOwner ? UserRole.owner : UserRole.buyer,
                   name: state.user.name,
                 );

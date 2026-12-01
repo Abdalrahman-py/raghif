@@ -5,7 +5,6 @@ import 'package:raghif/core/i18n/strings.dart';
 import 'package:raghif/core/theme/app_theme.dart';
 import 'package:raghif/domain/models/user_model.dart';
 import 'package:raghif/features/auth/bloc/auth_bloc.dart';
-import 'package:raghif/features/auth/demo_accounts.dart';
 import 'package:raghif/features/auth/login_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -24,16 +23,9 @@ void main() {
     name: 'أحمد ناصر',
   );
 
-  const demoBuyer = UserModel(
-    id: 'user-demo-buyer',
-    phone: '0599111111',
-    name: 'أحمد ناصر',
-  );
-
   Future<AuthBloc> pumpLogin(
     WidgetTester tester, {
     List<UserModel>? users,
-    bool showDemoAccounts = false,
   }) async {
     final bloc = AuthBloc(
       authRepository: FakeAuthRepository(users: users ?? const [buyer]),
@@ -46,7 +38,7 @@ void main() {
           theme: AppTheme.light,
           builder: (context, child) =>
               Directionality(textDirection: TextDirection.rtl, child: child!),
-          home: LoginScreen(showDemoAccounts: showDemoAccounts),
+          home: const LoginScreen(),
         ),
       ),
     );
@@ -243,35 +235,6 @@ void main() {
     expect(find.text(Strings.forgotPinTitle), findsNothing);
 
     await unmount(tester);
-  });
-
-  testWidgets('release builds do not offer the demo accounts', (tester) async {
-    await pumpLogin(tester);
-
-    expect(find.text(Strings.demoAccountsTitle), findsNothing);
-    expect(kShowDemoAccounts, isFalse);
-  });
-
-  testWidgets('a demo account signs in with one tap, out of the way', (
-    tester,
-  ) async {
-    final bloc = await pumpLogin(
-      tester,
-      users: const [demoBuyer],
-      showDemoAccounts: true,
-    );
-
-    // Present but quiet: one small link, not a card on the first screen.
-    expect(find.text(Strings.demoBuyerLabel), findsNothing);
-    await tester.tap(find.text(Strings.demoAccountsTitle));
-    await tester.pumpAndSettle();
-    await tester.tap(
-      find.text('${Strings.demoBuyerLabel} — $demoBuyerPhone / $demoBuyerPin'),
-    );
-    await tester.pumpAndSettle();
-
-    expect(bloc.state, isA<Authenticated>());
-    expect((bloc.state as Authenticated).user.phone, demoBuyerPhone);
   });
 
   testWidgets(

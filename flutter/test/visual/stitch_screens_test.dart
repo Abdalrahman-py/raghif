@@ -11,7 +11,7 @@ import 'package:raghif/core/i18n/strings.dart';
 import 'package:raghif/core/theme/app_theme.dart';
 import 'package:raghif/domain/models/store_list_entry.dart';
 import 'package:raghif/features/auth/bloc/auth_bloc.dart';
-import 'package:raghif/features/auth/demo_accounts.dart';
+import 'package:raghif/features/auth/current_user.dart';
 import 'package:raghif/features/auth/login_screen.dart';
 import 'package:raghif/features/auth/registration_screen.dart';
 import 'package:raghif/features/onboarding/onboarding_screen.dart';
@@ -28,10 +28,9 @@ import '../goldens/test_fonts.dart';
 import '../support/fake_auth_repository.dart';
 import '../support/queue_test_harness.dart';
 
-const _buyer = DemoUser(
+const _buyer = CurrentUser(
   id: seededBuyerId,
   phone: '0599111111',
-  pin: '1234',
   role: UserRole.buyer,
   name: 'أحمد ناصر',
 );

@@ -8,7 +8,7 @@ import '../../core/widgets/primary_button.dart';
 import '../../core/widgets/status_chip.dart';
 import '../../domain/models/purchase_model.dart';
 import '../../domain/models/store_model.dart';
-import '../auth/demo_accounts.dart';
+import '../auth/current_user.dart';
 import 'confirmation_screen.dart';
 import 'payment_chip.dart';
 import 'postpone_booking_screen.dart';
@@ -35,7 +35,7 @@ class BuyerHomeScreen extends StatefulWidget {
   });
 
   final QueueController controller;
-  final DemoUser currentUser;
+  final CurrentUser currentUser;
   final bool embedded;
 
   @override

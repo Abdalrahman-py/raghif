@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../../domain/repositories/notification_repository.dart';
 import '../account/account_screen.dart';
-import '../auth/demo_accounts.dart';
+import '../auth/current_user.dart';
 import '../queue/buyer_home_screen.dart';
 import '../queue/buyer_stores_home.dart';
 import '../queue/purchase_flow.dart';
@@ -18,7 +18,7 @@ class BuyerShell extends StatefulWidget {
     this.openStoreId,
   });
   final QueueController controller;
-  final DemoUser currentUser;
+  final CurrentUser currentUser;
   final NotificationRepository? notifications;
 
   /// A bakery to open the booking summary for right away (the one the visitor
