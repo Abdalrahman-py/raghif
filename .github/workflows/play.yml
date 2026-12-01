@@ -1,0 +1,100 @@
+name: Upload to Play
+
+# Manual on purpose. `release.yml` builds and signs the AAB on every push to
+# master and leaves it on the rolling "latest" release; this workflow takes
+# that exact file and publishes it to one Play track. Nothing here runs by
+# itself, so no push can ship an app to testers or production by accident.
+#
+# One-time setup (Play Console → Setup → API access → create a service
+# account, grant it "Release to testing tracks", download the JSON key):
+#   gh secret set PLAY_SERVICE_ACCOUNT_JSON < key.json
+# The app must already exist in Play Console for package com.raghif.raghif;
+# the very first AAB is uploaded by hand from that page.
+on:
+  workflow_dispatch:
+    inputs:
+      track:
+        description: Play track to publish to
+        type: choice
+        options: [internal, alpha, beta, production]
+        default: internal
+      status:
+        description: Draft stays invisible to testers until you press Roll out
+        type: choice
+        options: [completed, draft]
+        default: completed
+
+permissions:
+  contents: read
+
+concurrency:
+  group: play-${{ inputs.track }}
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Is the Play service account configured?
+        env:
+          PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -z "$PLAY_JSON" ]; then
+            echo "::error::PLAY_SERVICE_ACCOUNT_JSON is empty. Play Console → Setup → API access → create a service account, grant it \"Release to testing tracks\", download the JSON key, then run: gh secret set PLAY_SERVICE_ACCOUNT_JSON < key.json"
+            exit 1
+          fi
+
+      # The bytes Play receives must be the bytes release.yml verified, so this
+      # publishes the release asset rather than rebuilding from source.
+      - name: Download the AAB built by release.yml
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download latest -R "$GITHUB_REPOSITORY" -p app-release.aab -O app-release.aab
+
+      - name: Check version and signing key
+        env:
+          # SHA-256 of flutter/android/app/release.jks (alias `raghif`), the
+          # key every release is signed with. If the keystore is ever rotated
+          # this value changes with it — see docs/release.md.
+          EXPECTED_FINGERPRINT: 8C8710CDD7B190FCC006D64FA025D9B192DD8B9A4AFE5EBEBCC22C9FF2B09647
+        run: |
+          VERSION=$(grep -m1 '^version:' flutter/pubspec.yaml | cut -d: -f2 | tr -d ' ')
+          CODE=${VERSION#*+}
+          case "$CODE" in
+            ''|*[!0-9]*)
+              echo "::error::flutter/pubspec.yaml version is '$VERSION'; it must be name+<integer>, e.g. 1.0.1+3"
+              exit 1 ;;
+          esac
+          echo "versionName=${VERSION%%+*} versionCode=$CODE"
+
+          FP=$(keytool -printcert -jarfile app-release.aab 2>/dev/null \
+            | grep -m1 'SHA256:' | sed 's/.*SHA256: *//' | tr -d ': ' | tr 'a-f' 'A-F')
+          echo "signing key: ${FP:-<unreadable>}"
+          if [ -z "$FP" ]; then
+            echo "::error::app-release.aab is not signed"
+            exit 1
+          fi
+          if [ "$FP" != "$EXPECTED_FINGERPRINT" ]; then
+            echo "::error::AAB is signed with $FP, not the production key $EXPECTED_FINGERPRINT. Play would reject it, or worse, accept it as a second upload key."
+            exit 1
+          fi
+
+          {
+            echo "### Publishing \`$VERSION\` to **${{ inputs.track }}** (${{ inputs.status }})"
+            echo ""
+            echo "- versionCode: \`$CODE\` (Play rejects a code that was already used)"
+            echo "- sha256 of the signing key: \`$FP\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload to Play
+        uses: r0adkll/upload-google-play@v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.raghif.raghif
+          releaseFiles: app-release.aab
+          track: ${{ inputs.track }}
+          status: ${{ inputs.status }}
+          changesNotSentForReview: false

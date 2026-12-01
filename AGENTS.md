@@ -123,7 +123,14 @@ idempotent `reserve_bag` (`20261121120000_publish_hardening`). Its spec rewrite
   edge-function Node tests, and the SQL suites (`tests/run.sh`, Docker).
 - `release.yml` runs on a push to `master`: builds the release APK and app
   bundle (`.aab`, for Play) with the real Supabase project and replaces the
-  rolling `latest` release.
+  rolling `latest` release (now with `dart-symbols.zip`, without which Play
+  crash traces are unreadable).
+- `play.yml` is **manual only** (`workflow_dispatch`): it takes the AAB from
+  the `latest` release, checks it is signed with the production certificate
+  fingerprint, and uploads it to a chosen Play track through the
+  `PLAY_SERVICE_ACCOUNT_JSON` secret. Never publish by hand if this can do it.
+  Signing key facts, the Play first-upload flow and the backup procedure are in
+  `docs/release.md` — read it before touching anything signing-related.
 - `ios.yml` (manual, `workflow_dispatch`) builds the iOS app on `macos-26`,
   signs it with Apple cloud signing and uploads it to App Store Connect /
   TestFlight. Secrets: `APPLE_TEAM_ID`, `APP_STORE_CONNECT_KEY_ID`,
