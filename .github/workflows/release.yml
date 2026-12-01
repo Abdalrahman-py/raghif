@@ -88,9 +88,18 @@ jobs:
         working-directory: flutter
 
       # Google Play takes an app bundle, not an APK. All ABIs: Play serves each
-      # phone only its own. Uploading it to Play Console stays a manual step.
+      # phone only its own.
       - run: flutter build appbundle --release --obfuscate --split-debug-info=build/symbols
         working-directory: flutter
+
+      # `--obfuscate` mangles Dart names, so every stack trace Play reports
+      # needs these symbols to be readable. Without them a crash report is a
+      # wall of `a1`, `a2`, `a3`. Kept on the release, next to the binaries.
+      - name: Package Dart obfuscation symbols
+        run: |
+          cd flutter/build/symbols
+          zip -qr "$GITHUB_WORKSPACE/dart-symbols.zip" .
+          ls -la "$GITHUB_WORKSPACE/dart-symbols.zip"
 
       # Fail the release if the APK is unsigned or Gradle fell back to debug.
       - name: Verify APK signature
@@ -110,6 +119,18 @@ jobs:
           gh release delete latest --yes --cleanup-tag || true
           gh release create latest flutter/build/app/outputs/flutter-apk/app-release.apk \
             flutter/build/app/outputs/bundle/release/app-release.aab \
-            --title "Latest build" \
-            --notes "Built from ${GITHUB_SHA} (${GITHUB_REF_NAME})" \
+            dart-symbols.zip \
+            --title "Latest build $(grep -m1 '^version:' flutter/pubspec.yaml | cut -d: -f2 | tr -d ' ')" \
+            --notes "Built from ${GITHUB_SHA} (${GITHUB_REF_NAME}).
+
+          \`app-release.aab\` is the Play upload (signed, same keystore as the APK).
+          \`dart-symbols.zip\` deobfuscates Dart stack traces from Play.
+          Publish with the **Upload to Play** workflow, not by hand." \
             --target "${GITHUB_SHA}"
+
+      - name: Keep the symbols too
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-dart-symbols
+          path: dart-symbols.zip
+          retention-days: 90

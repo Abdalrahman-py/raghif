@@ -1,0 +1,10 @@
+body { margin: 0; font: 17px/1.7 system-ui, "Noto Sans Arabic", "Segoe UI", sans-serif; color: #1c1b1a; background: #fff; }
+main { max-width: 42rem; margin: 0 auto; padding: 1.5rem 1.25rem 2.5rem; }
+nav { max-width: 42rem; margin: 0 auto; padding: 1rem 1.25rem 0; text-align: end; }
+h1 { font-size: 1.6rem; line-height: 1.3; margin: 0 0 .25rem; }
+h2 { font-size: 1.15rem; margin: 2rem 0 .5rem; }
+.meta { color: #6b6560; margin-top: 0; }
+a { color: #8a4b12; }
+hr { border: 0; border-top: 1px solid #e4ddd3; margin: 0; }
+ul, ol { padding-inline-start: 1.25rem; }
+li { margin-bottom: .35rem; }

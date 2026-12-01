@@ -19,6 +19,34 @@ Workflow rules this changelog lives by:
 
 ## [Unreleased]
 
+### Added — 2026-12-01 — release and Play Store runbook
+
+- `docs/release.md`: who needs what for publishing (the `.aab`, not the
+  keystore), the production key's alias and SHA-256 fingerprint, where the two
+  passwords live, an offline backup procedure, the version-bump rule, and the
+  first-upload Play App Signing flow.
+- `.github/workflows/play.yml`: manual dispatch that publishes the AAB from the
+  `latest` release to a chosen Play track (internal/alpha/beta/production). It
+  refuses to upload unless the AAB is signed with the production certificate,
+  and reads the service account from the `PLAY_SERVICE_ACCOUNT_JSON` secret.
+- `release.yml` now keeps `dart-symbols.zip` on the release and as an
+  artifact: release builds use `--obfuscate`, so without the symbols every
+  Play crash report was unreadable.
+- `flutter/android/upload_certificate.pem`: the public half of the signing key,
+  for Play's "upload key certificate" step. Not secret; the `.jks` stays
+  gitignored.
+
+### Changed — 2026-12-01 — operator details on the legal pages
+
+- Privacy policy, terms, account-deletion page and support index now name the
+  operator (**Petabyte**, Al-Saha, Gaza, Palestine) and a monitored contact
+  email instead of the `[OPERATOR_NAME]`-style placeholders that would have
+  failed Play review. The public `raghif-legal` repo, which GitHub Pages
+  serves, carries the same values.
+- `docs/store/listing.md`: placeholders section rewritten — operator details
+  are filled; only the reviewer test accounts are left, and those are typed
+  into Play Console, never into a published page.
+
 ### Added — 2026-12-01 — delete your account from inside the app
 
 - حسابي → ⋮ → حذف الحساب now deletes the account after one confirmation and
