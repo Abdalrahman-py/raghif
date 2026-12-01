@@ -11,7 +11,7 @@ import 'package:raghif/domain/models/app_notification.dart';
 import 'package:raghif/domain/models/user_model.dart';
 import 'package:raghif/features/account/account_screen.dart';
 import 'package:raghif/features/auth/bloc/auth_bloc.dart';
-import 'package:raghif/features/auth/demo_accounts.dart';
+import 'package:raghif/features/auth/current_user.dart';
 import 'package:raghif/features/queue/buyer_stores_home.dart';
 import 'package:raghif/features/notifications/notifications_screen.dart';
 import 'package:raghif/features/queue/postpone_booking_screen.dart';
@@ -22,10 +22,9 @@ import '../support/fake_auth_repository.dart';
 import '../support/fake_notification_repository.dart';
 import '../support/queue_test_harness.dart';
 
-const _buyer = DemoUser(
+const _buyer = CurrentUser(
   id: seededBuyerId,
   phone: '0599111111',
-  pin: '1234',
   role: UserRole.buyer,
   name: 'أحمد ناصر',
 );

@@ -91,7 +91,23 @@ cover product intent.
   `auth_rate_limits`, keyed by the first `x-forwarded-for` hop and, for
   `register`, the phone). The IP key is spoofable if the edge proxy appends to
   that header; limits are loose because carrier NAT shares addresses.
-- Buyer verification: `verify_my_wallet(code)` is the only client path to `verification_status = 'verified'` (the column grants are revoked); it verifies the account's own phone, which is its Jawwal Pay number. The code is the fixed stand-in `1234` until an SMS gateway can text a real one to that number; swap the comparison in that function (and count wrong attempts) when it can.
+- Buyer verification is not built yet. `verify_my_wallet` (fixed code `1234`)
+  and the app's verification screen were removed in `20261201155000`: buyers
+  book while `verification_status = 'pending'`, and nothing checks the status.
+  The owner wants verification later in the admin backend (`admin_*`
+  migrations, `functions/admin-api`): an admin approves a new account, or texts
+  a code from their own phone. `admin_set_verification` already sets the
+  column. Do not reintroduce a client-side or fixed-code check.
+- Booking is closed until the Jawwal Pay API is connected (owner's decision,
+  2026-12-01): a receipt exists only for a booking prepaid through Jawwal Pay,
+  and there is no cash at pickup. The app's buy button only says booking opens
+  with Jawwal Pay; `20261201160000` revokes `reserve_bag` from clients (SQL
+  suites re-grant it inside their rollback). The simulated Jawwal Pay screens
+  and `record_wallet_payment` were removed in `20261201155000`. When the
+  merchant manual arrives: charge the buyer's own account phone only (never a
+  typed number), record the payment from the server after the provider
+  confirms it, create the booking only then, and re-grant `reserve_bag` (or its
+  successor) in a migration. Never show a charge that did not happen.
 - There is no Realtime. Do not re-add a channel or a polling timer: it costs
   server RAM per connection and mobile data on weak networks. Freshness comes
   from reading on open, pull-to-refresh, own actions, pushes and app resume.

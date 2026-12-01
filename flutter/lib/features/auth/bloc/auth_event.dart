@@ -48,13 +48,3 @@ class UpdateProfileRequestedEvent extends AuthEvent {
   @override
   List<Object?> get props => [name];
 }
-
-/// The buyer typed the code "sent" to their phone (Jawwal Pay) number.
-class WalletVerificationRequestedEvent extends AuthEvent {
-  const WalletVerificationRequestedEvent({required this.code});
-
-  final String code;
-
-  @override
-  List<Object?> get props => [code];
-}

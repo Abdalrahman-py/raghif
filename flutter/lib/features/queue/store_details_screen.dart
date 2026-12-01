@@ -7,7 +7,7 @@ import '../../core/widgets/primary_button.dart';
 import '../../core/widgets/secondary_button.dart';
 import '../../core/widgets/status_chip.dart';
 import '../../domain/models/store_list_entry.dart';
-import '../auth/demo_accounts.dart';
+import '../auth/current_user.dart';
 import 'confirmation_screen.dart';
 import 'payment_chip.dart';
 import 'purchase_flow.dart';
@@ -31,7 +31,7 @@ class StoreDetailsScreen extends StatefulWidget {
   });
 
   final QueueController controller;
-  final DemoUser currentUser;
+  final CurrentUser currentUser;
 
   /// Snapshot from the list; live values are re-read from the controller so
   /// pin toggles and stock changes show up immediately.

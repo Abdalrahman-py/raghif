@@ -19,6 +19,29 @@ Workflow rules this changelog lives by:
 
 ## [Unreleased]
 
+### Removed — 2026-12-01 — Demo and simulated sign-up and payment paths
+
+- The login screen no longer offers demo accounts (`SHOW_DEMO_ACCOUNTS`, the
+  demo constants and their strings are gone). The signed-in user type
+  `DemoUser` is now `CurrentUser`.
+- Booking is closed until the Jawwal Pay API is connected (owner's decision: a
+  receipt exists only for a booking prepaid through Jawwal Pay). "احجز ربطة"
+  now says "الحجز يُفتح قريبًا مع الدفع عبر جوال باي" and nothing calls
+  `reserve_bag`. Migration `20261201160000_close_booking_until_jawwal_pay`
+  revokes it from clients; the SQL suites re-grant it inside their rollback.
+- No cash wording remains for buyers: the cash-due chip, "المطلوب عند
+  الاستلام" and the receipt's cash line are gone, the terms screen says
+  booking opens with prepaid Jawwal Pay, and the scanner and owner queue say
+  "غير مدفوع" instead of asking for cash.
+- The simulated Jawwal Pay screens (number entry, on-screen code, "payment
+  successful") and the payment choice sheet are gone.
+- New buyers are no longer asked for the fixed code `1234` before booking; the
+  wallet verification screen is gone. Sign-up is still phone plus a 4-digit PIN.
+- Migration `20261201155000_drop_simulated_payment_and_verification` drops
+  `record_wallet_payment` and `verify_my_wallet`. SQL suites updated.
+- AGENTS.md: verification (manual, in the admin backend, later) and closed
+  booking until Jawwal Pay are recorded as open issues.
+
 ### Changed — 2026-12-01 — QR-first حجزي, postponement hidden, delete in plain sight
 
 - حجزي opens straight on the pickup ticket (`ConfirmationScreen` with

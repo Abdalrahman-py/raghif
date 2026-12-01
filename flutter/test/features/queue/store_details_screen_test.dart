@@ -10,7 +10,7 @@ import 'package:raghif/domain/models/store_list_entry.dart';
 import 'package:raghif/domain/models/store_model.dart';
 import 'package:raghif/domain/repositories/queue_repository.dart';
 import 'package:raghif/features/auth/bloc/auth_bloc.dart';
-import 'package:raghif/features/auth/demo_accounts.dart';
+import 'package:raghif/features/auth/current_user.dart';
 import 'package:raghif/features/queue/queue_controller.dart';
 import 'package:raghif/core/widgets/primary_button.dart';
 import 'package:raghif/features/queue/store_details_screen.dart';
@@ -24,10 +24,9 @@ void main() {
   late MockAuthBloc authBloc;
   late QueueController controller;
 
-  const demoUser = DemoUser(
+  const demoUser = CurrentUser(
     id: 'user-buyer',
-    phone: demoBuyerPhone,
-    pin: '1234',
+    phone: '0599111111',
     role: UserRole.buyer,
     name: 'أحمد ناصر',
   );
@@ -129,16 +128,13 @@ void main() {
 
     expect(find.text(Strings.myOrderTodayTitle), findsOneWidget);
     expect(find.text(Strings.orderReady), findsNothing);
-    // Booked is not paid: cash is due unless prepaid through the wallet.
+    // Booked is not paid, and there is no cash at pickup to mention.
     expect(find.text(Strings.paidBadge), findsNothing);
-    expect(
-      find.text(Strings.cashDueChip(StoreModel.defaultBagPrice)),
-      findsOneWidget,
-    );
+    expect(find.textContaining('نقد'), findsNothing);
     expect(find.text(Strings.showReceiptButton), findsOneWidget);
   });
 
-  testWidgets('a prepaid order today says paid, with no cash due', (
+  testWidgets('a prepaid order today says paid, with no cash wording', (
     tester,
   ) async {
     final entry = StoreListEntry(
@@ -151,10 +147,7 @@ void main() {
     await pumpDetails(tester, entry);
 
     expect(find.text(Strings.paidBadge), findsOneWidget);
-    expect(
-      find.text(Strings.cashDueChip(StoreModel.defaultBagPrice)),
-      findsNothing,
-    );
+    expect(find.textContaining('نقد'), findsNothing);
   });
 
   testWidgets('no order section for a store the buyer is not using today', (

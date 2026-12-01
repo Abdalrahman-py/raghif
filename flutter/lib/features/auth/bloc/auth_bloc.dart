@@ -15,7 +15,6 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<LoginRequestedEvent>(_onLoginRequested);
     on<RegisterRequestedEvent>(_onRegisterRequested);
     on<LogoutRequestedEvent>(_onLogoutRequested);
-    on<WalletVerificationRequestedEvent>(_onWalletVerification);
     on<UpdateProfileRequestedEvent>(_onUpdateProfile);
   }
 
@@ -142,30 +141,6 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     _sessionEpoch++;
     await _authRepository.logout();
     emit(const Unauthenticated());
-  }
-
-  Future<void> _onWalletVerification(
-    WalletVerificationRequestedEvent event,
-    Emitter<AuthState> emit,
-  ) async {
-    final current = state;
-    if (current is! Authenticated || current.profileSaving) return;
-    final epoch = _sessionEpoch;
-    emit(Authenticated(current.user, profileSaving: true));
-    try {
-      final updated = await _authRepository.verifyWallet(code: event.code);
-      if (epoch != _sessionEpoch) return;
-      emit(
-        updated != null
-            ? Authenticated(updated)
-            : Authenticated(current.user, profileError: Strings.wrongOtpError),
-      );
-    } catch (_) {
-      if (epoch != _sessionEpoch) return;
-      emit(
-        Authenticated(current.user, profileError: Strings.walletVerifyFailed),
-      );
-    }
   }
 
   static String _blockedMessage(AccountBlockedException e) =>

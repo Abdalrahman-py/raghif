@@ -4,7 +4,7 @@ import '../../core/i18n/strings.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/offline_notice.dart';
 import '../../domain/models/purchase_model.dart';
-import '../auth/demo_accounts.dart';
+import '../auth/current_user.dart';
 import 'confirmation_screen.dart';
 import 'queue_controller.dart';
 import 'queue_logic.dart';
@@ -29,7 +29,7 @@ class BuyerHomeScreen extends StatefulWidget {
   });
 
   final QueueController controller;
-  final DemoUser currentUser;
+  final CurrentUser currentUser;
   final bool embedded;
 
   @override

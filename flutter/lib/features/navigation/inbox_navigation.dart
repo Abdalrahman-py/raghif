@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/widgets/offline_notice.dart';
 import '../../domain/repositories/notification_repository.dart';
-import '../auth/demo_accounts.dart';
+import '../auth/current_user.dart';
 import '../notifications/notifications_screen.dart';
 import '../queue/confirmation_screen.dart';
 import '../queue/queue_controller.dart';
@@ -9,7 +9,7 @@ import '../queue/queue_controller.dart';
 void openInbox(
   BuildContext context,
   QueueController controller,
-  DemoUser user,
+  CurrentUser user,
   NotificationRepository? repository,
 ) {
   Navigator.of(context).push(

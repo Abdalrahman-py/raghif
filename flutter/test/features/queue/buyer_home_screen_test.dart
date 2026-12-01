@@ -9,7 +9,7 @@ import 'package:raghif/core/theme/app_theme.dart';
 import 'package:raghif/domain/models/purchase_model.dart';
 import 'package:raghif/domain/repositories/queue_repository.dart';
 import 'package:raghif/features/auth/bloc/auth_bloc.dart';
-import 'package:raghif/features/auth/demo_accounts.dart';
+import 'package:raghif/features/auth/current_user.dart';
 import 'package:raghif/features/queue/buyer_home_screen.dart';
 import 'package:raghif/features/queue/queue_controller.dart';
 
@@ -22,10 +22,9 @@ void main() {
   late MockAuthBloc authBloc;
   late QueueController controller;
 
-  const demoUser = DemoUser(
+  const demoUser = CurrentUser(
     id: 'user-buyer',
-    phone: demoBuyerPhone,
-    pin: '1234',
+    phone: '0599111111',
     role: UserRole.buyer,
     name: 'أحمد ناصر',
   );
@@ -155,6 +154,16 @@ void main() {
     await pumpHome(tester);
 
     expect(find.byType(QrImageView), findsNothing);
+  });
+
+  testWidgets('the ticket shows no cash wording', (tester) async {
+    final purchase = order();
+    stubTodayOrder(purchase);
+    await stubLiveOrder(purchase);
+
+    await pumpHome(tester);
+
+    expect(find.textContaining('نقد'), findsNothing);
   });
 
   testWidgets('today and a postponed tomorrow booking: today is shown', (

@@ -4,11 +4,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:raghif/core/theme/app_theme.dart';
 import 'package:raghif/domain/models/user_model.dart';
 import 'package:raghif/features/auth/bloc/auth_bloc.dart';
-import 'package:raghif/features/auth/demo_accounts.dart';
+import 'package:raghif/features/auth/current_user.dart';
 import 'package:raghif/core/i18n/strings.dart';
 import 'package:raghif/features/guest/pending_booking.dart';
 import 'package:raghif/features/navigation/buyer_shell.dart';
 import 'package:raghif/features/queue/buyer_stores_home.dart';
+import 'package:raghif/features/queue/confirmation_screen.dart';
 import 'package:raghif/features/queue/queue_logic.dart' show todayDateString;
 import '../../support/fake_auth_repository.dart';
 import '../../support/fake_notification_repository.dart';
@@ -22,47 +23,48 @@ void main() {
     expect(PendingBooking.take(), isNull);
   });
 
-  testWidgets('a bakery chosen before signing up opens its booking summary', (
-    tester,
-  ) async {
-    final harness = buildQueueHarness();
-    final bloc = AuthBloc(authRepository: FakeAuthRepository());
-    addTearDown(bloc.close);
-    await tester.pumpWidget(
-      BlocProvider.value(
-        value: bloc,
-        child: MaterialApp(
-          theme: AppTheme.light,
-          builder: (_, child) =>
-              Directionality(textDirection: TextDirection.rtl, child: child!),
-          home: BuyerShell(
-            controller: harness.controller,
-            openStoreId: seededStoreId,
-            currentUser: const DemoUser(
-              id: seededBuyerId,
-              name: 'أحمد ناصر',
-              phone: '0599111111',
-              pin: '',
-              role: UserRole.buyer,
+  testWidgets(
+    'a bakery chosen before signing up says booking opens with Jawwal Pay',
+    (tester) async {
+      final harness = buildQueueHarness();
+      final bloc = AuthBloc(authRepository: FakeAuthRepository());
+      addTearDown(bloc.close);
+      await tester.pumpWidget(
+        BlocProvider.value(
+          value: bloc,
+          child: MaterialApp(
+            theme: AppTheme.light,
+            builder: (_, child) =>
+                Directionality(textDirection: TextDirection.rtl, child: child!),
+            home: BuyerShell(
+              controller: harness.controller,
+              openStoreId: seededStoreId,
+              currentUser: const CurrentUser(
+                id: seededBuyerId,
+                name: 'أحمد ناصر',
+                phone: '0599111111',
+                role: UserRole.buyer,
+              ),
+              notifications: FakeNotificationRepository(),
             ),
-            notifications: FakeNotificationRepository(),
           ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    // The bag is reserved first, then the buyer picks how to pay.
-    expect(find.text(Strings.bagHeldTitle), findsOneWidget);
-    expect(find.text('راجع حجزك'), findsNothing);
-    expect(
-      await harness.controller.blockingPurchaseFor(
-        seededBuyerId,
-        todayDateString(),
-      ),
-      isNotNull,
-    );
-  });
+      // Booking is closed until Jawwal Pay: the buyer is told, nothing is
+      // reserved and no receipt opens.
+      expect(find.text(Strings.bookingOpensSoon), findsOneWidget);
+      expect(find.byType(ConfirmationScreen), findsNothing);
+      expect(
+        await harness.controller.blockingPurchaseFor(
+          seededBuyerId,
+          todayDateString(),
+        ),
+        isNull,
+      );
+    },
+  );
 
   testWidgets('the home opens on "my bakeries" and "all" is one tap away', (
     tester,
@@ -83,11 +85,10 @@ void main() {
               Directionality(textDirection: TextDirection.rtl, child: child!),
           home: BuyerShell(
             controller: harness.controller,
-            currentUser: const DemoUser(
+            currentUser: const CurrentUser(
               id: seededBuyerId,
               name: 'أحمد ناصر',
               phone: '0599111111',
-              pin: '',
               role: UserRole.buyer,
             ),
             notifications: FakeNotificationRepository(),
@@ -136,11 +137,10 @@ void main() {
                 Directionality(textDirection: TextDirection.rtl, child: child!),
             home: BuyerShell(
               controller: harness.controller,
-              currentUser: const DemoUser(
+              currentUser: const CurrentUser(
                 id: seededBuyerId,
                 name: 'أحمد ناصر',
                 phone: '0599111111',
-                pin: '',
                 role: UserRole.buyer,
               ),
               notifications: FakeNotificationRepository(),

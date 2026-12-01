@@ -14,7 +14,7 @@ import 'package:raghif/domain/models/app_notification.dart';
 import 'package:raghif/domain/models/purchase_model.dart';
 import 'package:raghif/domain/models/store_list_entry.dart';
 import 'package:raghif/features/auth/bloc/auth_bloc.dart';
-import 'package:raghif/features/auth/demo_accounts.dart';
+import 'package:raghif/features/auth/current_user.dart';
 import 'package:raghif/features/notifications/notifications_screen.dart';
 import 'package:raghif/features/queue/buyer_home_screen.dart';
 import 'package:raghif/features/queue/buyer_stores_home.dart';
@@ -65,10 +65,9 @@ Future<void> _capture(
   });
 }
 
-const _buyer = DemoUser(
+const _buyer = CurrentUser(
   id: seededBuyerId,
   phone: '0599111111',
-  pin: '1234',
   role: UserRole.buyer,
   name: 'أحمد ناصر',
 );
@@ -165,7 +164,8 @@ void main() {
             purchaseId: purchase.id,
             kind: 'pickup_ready',
             title: 'حان دورك، تفضّل بالاستلام',
-            body: 'رغيفك جاهز في مخبز الرمال. افتح الحجز وأظهر رمز الاستلام للمخبز.',
+            body:
+                'رغيفك جاهز في مخبز الرمال. افتح الحجز وأظهر رمز الاستلام للمخبز.',
             createdAt: DateTime(2026, 12, 1, 9, 10),
           ),
           AppNotification(
@@ -173,16 +173,14 @@ void main() {
             purchaseId: purchase.id,
             kind: 'booking_confirmed',
             title: 'تم تأكيد حجزك',
-            body: 'حجزت رغيفك من مخبز الرمال ليوم 01/12/2026. سنخبرك فور أن يحين دورك.',
+            body:
+                'حجزت رغيفك من مخبز الرمال ليوم 01/12/2026. سنخبرك فور أن يحين دورك.',
             createdAt: DateTime(2026, 12, 1, 7, 30),
             readAt: DateTime(2026, 12, 1, 7, 35),
           ),
         ];
       await show(
-        NotificationsScreen(
-          repository: notifications,
-          onOpenPurchase: (_) {},
-        ),
+        NotificationsScreen(repository: notifications, onOpenPurchase: (_) {}),
       );
       expect(find.text('حان دورك، تفضّل بالاستلام'), findsWidgets);
       await shot('04_your_turn');

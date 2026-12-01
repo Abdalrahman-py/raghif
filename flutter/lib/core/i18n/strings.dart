@@ -65,9 +65,6 @@ class Strings {
   static const otpError = 'رمز التحقق غير صحيح';
   static String demoOtpBanner(String code) =>
       'رمز تجريبي (لم يتم إرسال رسالة نصية): $code';
-  static const demoAccountsTitle = 'حسابات تجريبية';
-  static const demoBuyerLabel = 'مشتري';
-  static const demoOwnerLabel = 'صاحب نقطة التوزيع';
 
   static const nameLabel = 'الاسم';
   static const registerButton = 'تسجيل حساب جديد';
@@ -110,7 +107,6 @@ class Strings {
   /// dead-looking button, and the code can't be requested repeatedly.
   static String resendOtpIn(int seconds) => 'إعادة الإرسال بعد $seconds ثانية';
   static const demoOtpTapToFill = 'اضغط لتعبئة الرمز';
-  static String fillDemoAccount(String label) => 'تعبئة بيانات $label';
 
   // Registration — per-field messages, so a blank form names the field that is
   // missing instead of printing one blanket sentence.
@@ -128,7 +124,6 @@ class Strings {
   static const registrationTitle = 'إنشاء حساب جديد';
   static const registrationSubtitle =
       'المعلومات التالية مطلوبة للتحقق من هويتك وحجز الخبز';
-  static const jawwalPayNumberLabel = 'رقم جوال باي';
   static const jawwalPayNumberHint = 'سيُستخدم للدفع عند الشراء';
   static const stepsNext = 'التالي';
   static String stepOf(int step, int total) => 'الخطوة $step من $total';
@@ -193,17 +188,7 @@ class Strings {
       'حجزك القادم بتاريخ ${ltr(date)}. انتظر إشعار نقطة التوزيع في موعد الحجز.';
 
   // Wallet verification (the buyer's proof of account)
-  static const walletVerifyTitle = 'تحقق من رقم جوال باي';
-  static const walletVerifyBody =
-      'سنرسل رمز تحقق إلى رقم محفظتك للتأكد من أنه رقمك، ثم تبدأ الحجز.';
-  static String walletVerifySent(String number) =>
-      'أرسلنا رمز التحقق إلى \u2066$number\u2069. أدخله لإكمال التحقق.';
-  static const walletVerifySend = 'إرسال رمز التحقق';
-  static const walletVerifyCodeLabel = 'رمز التحقق';
-  static const walletVerifyConfirm = 'تأكيد والمتابعة';
   static const walletVerifyChangeNumber = 'تغيير الرقم';
-  static const walletVerifyFailed =
-      'تعذر التحقق. تأكد من الاتصال وحاول مجدداً.';
 
   // Store list
   static const storeListTitle = 'نقاط التوزيع المتاحة';
@@ -264,6 +249,7 @@ class Strings {
   static const myOrderTodayTitle = 'طلبي اليوم';
   static const showReceiptButton = 'اعرض وصل الاستلام';
   static const reserveBagButton = 'احجز ربطة';
+  static const bookingOpensSoon = 'الحجز يُفتح قريبًا مع الدفع عبر جوال باي';
   static const storeClosedLabel = 'نقطة التوزيع مغلقة حالياً';
 
   // Purchase
@@ -281,28 +267,18 @@ class Strings {
 
   static const viewOrder = 'عرض الطلب';
   static String payWalletButton(double price) => 'ادفع ${shekels(price)} شيكل';
-  static const walletPaymentTitle = 'الدفع عبر جوال باي';
-  static const walletPaymentBody =
-      'ستؤكد رقم المحفظة ورمز الدفع في الخطوة التالية. الدفع تجريبي حاليًا ولا يُخصم أي مبلغ.';
   static const paidAlready = 'تم الدفع عبر جوال باي';
   static const ownerPaidBadge = 'مدفوع مسبقًا';
-  static const ownerCashBadge = 'يدفع نقدًا';
-  static const scanPaidAlready = 'مدفوع مسبقًا عبر المحفظة: لا تأخذ نقدًا';
-  static const scanTakeCash = 'غير مدفوع: خذ ثمن الرغيف نقدًا';
-  static const cashOnPickupTitle = 'الدفع عند الاستلام';
+  static const ownerCashBadge = 'غير مدفوع';
+  static const scanPaidAlready = 'مدفوع مسبقًا عبر جوال باي';
+  static const scanTakeCash = 'غير مدفوع';
 
   /// A whole price reads "3", not "3.00".
   static String shekels(double amount) => amount == amount.roundToDouble()
       ? amount.toInt().toString()
       : amount.toStringAsFixed(2);
-  static String cashOnPickupBody(double price) =>
-      'ادفع ${shekels(price)} شيكل نقدًا لنقطة التوزيع عند استلام رغيفك. لا يُطلب منك أي دفع الآن.';
   static String cashCollected(double amount) =>
       'المحصَّل نقدًا: ${shekels(amount)} شيكل';
-  static String cashDueChip(double price) =>
-      'نقدًا عند الاستلام: ${shekels(price)} شيكل';
-  static String amountDueAtPickup(double price) =>
-      'المطلوب عند الاستلام: ${shekels(price)} شيكل نقدًا';
 
   // Confirmation
   static const confirmationTitle = 'تأكيد الحجز';
@@ -435,36 +411,10 @@ class Strings {
   static const scanTorchOff = 'إطفاء الإضاءة';
 
   // Payment (Jawwal Pay mock)
-  static const paymentTitle = 'الدفع عبر جوال باي';
-  static const confirmJawwalPayNumber = 'تأكيد رقم جوال باي';
-  static const jawwalPayPrompt =
-      'الدفع تجريبي حاليًا: لن يُخصم أي مبلغ من محفظتك، ويبقى ثمن الربطة مستحقًا نقدًا عند الاستلام.';
-  static const proceedToOtp = 'إرسال رمز التأكيد';
-  static const paymentOtpTitle = 'رمز تأكيد الدفع';
-  static const paymentOtpInstructions =
-      'أدخل رمز التأكيد المكون من 4 أرقام لتأكيد عملية الدفع.';
-  static String demoOtpNotification(String code) =>
-      'رمز التحقق (رسالة تجريبية): $code';
-  static const paymentOtpLabel = 'رمز التأكيد (OTP)';
-  static const confirmPaymentButton = 'تأكيد الدفع';
-  static const resendCodeButton = 'إعادة إرسال الرمز';
-  static const wrongOtpError = 'رمز التأكيد غير صحيح، يرجى المحاولة مرة أخرى';
   // Jawwal Pay is simulated: nothing here may say money moved.
-  static const paymentSuccessTitle = 'تم تأكيد الدفع التجريبي';
-  static const paymentSuccessMessage =
-      'هذا دفع تجريبي ولم يُخصم أي مبلغ. ادفع ثمن الربطة نقدًا عند الاستلام.';
-  static const completeReservationButton = 'عرض وصل الحجز';
 
-  // Reserve first, then choose how to pay
-  static const bagHeldTitle = 'تم حجز ربطتك';
-  static const bagHeldBody = 'ربطتك محجوزة الآن. كيف ستدفع؟';
-  static const payWithJawwalOption = 'ادفع الآن عبر جوال باي';
-  static const payWithJawwalHint = 'تجريبي حاليًا: لا يُخصم أي مبلغ';
-  static const payCashOption = 'ادفع نقدًا عند الاستلام';
+  // Payment on the receipt
   static const receiptPaymentLabel = 'الدفع';
-  static const paymentMethodCash = 'نقدًا عند الاستلام';
-  static const paymentMethodSimulated =
-      'جوال باي (تجريبي): الدفع نقدًا عند الاستلام';
 
   // Owner customers
   static const customersTitle = 'سجل الزبائن';

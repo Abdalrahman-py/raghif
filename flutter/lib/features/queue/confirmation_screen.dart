@@ -12,9 +12,8 @@ import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/primary_button.dart';
 import '../../core/widgets/secondary_button.dart';
 import '../../core/widgets/status_chip.dart';
-import '../auth/demo_accounts.dart';
+import '../auth/current_user.dart';
 import '../../domain/models/purchase_model.dart';
-import '../../domain/models/store_model.dart';
 import 'qr_payload.dart';
 import 'queue_controller.dart';
 import 'receipt_card.dart';
@@ -34,7 +33,7 @@ class ConfirmationScreen extends StatefulWidget {
 
   final QueueController controller;
   final String purchaseId;
-  final DemoUser currentUser;
+  final CurrentUser currentUser;
 
   /// Why this receipt opened instead of a new booking ("already booked
   /// today"). Shown inline under the headline: a SnackBar would sit on top of
@@ -194,15 +193,11 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
                                       ),
                                     ],
                                     if (purchase.status !=
-                                        PurchaseStatus.collected) ...[
+                                            PurchaseStatus.collected &&
+                                        purchase.isPrepaid) ...[
                                       const SizedBox(height: 6),
                                       Text(
-                                        purchase.isPrepaid
-                                            ? Strings.paidAlready
-                                            : Strings.amountDueAtPickup(
-                                                store?.bagPrice ??
-                                                    StoreModel.defaultBagPrice,
-                                              ),
+                                        Strings.paidAlready,
                                         key: const Key('amount-due'),
                                         textAlign: TextAlign.center,
                                         style: Theme.of(context)
@@ -226,10 +221,7 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
                                         qrData: qrPayload.encode(),
                                         paymentText: purchase.isPrepaid
                                             ? Strings.paidAlready
-                                            : purchase.paymentMethod ==
-                                                  'simulated'
-                                            ? Strings.paymentMethodSimulated
-                                            : Strings.paymentMethodCash,
+                                            : null,
                                       ),
                                     ),
                                     const SizedBox(height: 10),

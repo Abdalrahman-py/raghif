@@ -1,6 +1,10 @@
 -- Asserts the guarantees of 20260930130626_lock_direct_writes.sql.
 -- Each check runs as a real role with a JWT subject, like PostgREST would.
 
+-- Booking is closed in production (20261201160000); this suite does not run
+-- in a transaction, so it grants reserve_bag here and revokes it at the end.
+grant execute on function public.reserve_bag(uuid, date) to authenticated;
+
 create function pg_temp.as_user(uid uuid, r text default 'authenticated') returns void
   language plpgsql as $$
 begin
@@ -139,3 +143,6 @@ select pg_temp.must_fail(
   $$select public.store_customers('10000000-0000-0000-0000-000000000001')$$, 'permission denied');
 select pg_temp.must_fail(
   $$select public.record_scan('10000000-0000-0000-0000-000000000001', 'checkedIn')$$, 'permission denied');
+
+reset role;
+revoke execute on function public.reserve_bag(uuid, date) from authenticated;

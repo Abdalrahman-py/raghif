@@ -27,10 +27,10 @@ psql < login_lockout.sql
 psql < cash_payments.sql
 psql < wallet_payment.sql
 psql < housekeeping.sql
-psql < wallet_verification.sql
 psql < review_fixes.sql
 psql < publish_hardening.sql
 psql < two_bookings.sql
 psql < delete_my_account.sql
+psql < booking_closed.sql
 psql < postpone_disabled.sql
 echo "SQL tests passed"

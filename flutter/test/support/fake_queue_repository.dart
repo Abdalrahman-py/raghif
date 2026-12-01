@@ -87,12 +87,8 @@ class FakeQueueRepository implements QueueRepository {
   /// that the server attributes to `auth.uid()` use this.
   String currentUserId = 'user-buyer';
 
-  /// Calls to [reserveBag] and [recordWalletPayment], for flow tests.
+  /// Calls to [reserveBag], for flow tests.
   int reserveCalls = 0;
-  int walletPaymentCalls = 0;
-
-  /// Makes [recordWalletPayment] fail as an unreachable server would.
-  bool failWalletPayment = false;
 
   /// Set false to make every write fail the way an unreachable backend does.
   bool online = true;
@@ -186,18 +182,6 @@ class FakeQueueRepository implements QueueRepository {
   }
 
   // --- writes -------------------------------------------------------------
-
-  @override
-  Future<void> recordWalletPayment(String purchaseId) async {
-    walletPaymentCalls++;
-    _requireOnline();
-    if (failWalletPayment) {
-      throw const BackendUnavailableException('wallet record failed');
-    }
-    final i = _purchases.indexWhere((p) => p.id == purchaseId);
-    if (i < 0) throw StateError('purchase not found');
-    _purchases[i] = _purchases[i].copyWith(paymentMethod: 'simulated');
-  }
 
   @override
   Future<PurchaseModel> reserveBag({

@@ -7,7 +7,7 @@ import '../../core/theme/status_colors.dart';
 import '../../core/widgets/offline_notice.dart';
 import '../../domain/models/store_list_entry.dart';
 import '../../domain/models/store_model.dart';
-import '../auth/demo_accounts.dart';
+import '../auth/current_user.dart';
 import '../locations/location_logic.dart';
 import 'purchase_flow.dart';
 import 'queue_controller.dart';
@@ -25,7 +25,7 @@ class BuyerStoresHome extends StatefulWidget {
   });
 
   final QueueController controller;
-  final DemoUser currentUser;
+  final CurrentUser currentUser;
 
   @override
   State<BuyerStoresHome> createState() => _BuyerStoresHomeState();
