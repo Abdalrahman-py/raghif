@@ -94,6 +94,10 @@ cover product intent.
 - There is no Realtime. Do not re-add a channel or a polling timer: it costs
   server RAM per connection and mobile data on weak networks. Freshness comes
   from reading on open, pull-to-refresh, own actions, pushes and app resume.
+- Postponement is hidden in the app (owner's call, 2026-12-01): nothing links
+  to `PostponeBookingScreen` and the terms do not mention it. The
+  `postpone_purchase` RPC is still live for any client that calls it. Do not
+  re-add an entry point until the owner asks.
 - Postponement does push: it writes an inbox row (`persist_purchase_notification`)
   and the `notification_inbox_push` trigger sends a push for every inbox insert
   (checked 2026-11-06; this note used to say it did not).

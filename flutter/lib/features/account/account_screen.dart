@@ -164,6 +164,19 @@ class AccountScreen extends StatelessWidget {
                     onTap: () => confirmLogout(context),
                   ),
                 ),
+                // In plain sight, as the privacy policy promises: one tap and
+                // a confirmation, no support message for a buyer.
+                Center(
+                  child: TextButton(
+                    key: const Key('account-delete'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: scheme.onSurfaceVariant,
+                    ),
+                    onPressed: () =>
+                        AccountMenuButton.deleteAccount(context, _repository),
+                    child: const Text(Strings.deleteAccountTitle),
+                  ),
+                ),
               ],
             );
           },
@@ -173,9 +186,8 @@ class AccountScreen extends StatelessWidget {
   );
 }
 
-/// The three-dots menu of the profile: privacy policy, terms of use and the
-/// account-deletion request. They are rarely needed, so they live here instead
-/// of taking space on the profile itself.
+/// The three-dots menu of the profile: privacy policy and terms of use. Account
+/// deletion sits on the profile itself, as the privacy policy promises.
 class AccountMenuButton extends StatelessWidget {
   const AccountMenuButton({super.key, this.authRepository});
 
@@ -184,7 +196,6 @@ class AccountMenuButton extends StatelessWidget {
 
   static const _privacy = 'privacy';
   static const _terms = 'terms';
-  static const _delete = 'delete';
 
   void _open(BuildContext context, String value) {
     switch (value) {
@@ -196,15 +207,14 @@ class AccountMenuButton extends StatelessWidget {
         Navigator.of(
           context,
         ).push(MaterialPageRoute(builder: (_) => const LegalScreen.terms()));
-      case _delete:
-        _deleteAccount(context);
     }
   }
 
-  Future<void> _deleteAccount(BuildContext context) async {
-    final repository =
-        authRepository ??
-        (sl.isRegistered<AuthRepository>() ? sl<AuthRepository>() : null);
+  /// Self-serve deletion: shared by the profile's own button and this menu.
+  static Future<void> deleteAccount(
+    BuildContext context,
+    AuthRepository? repository,
+  ) async {
     if (repository == null) return;
     final bloc = context.read<AuthBloc>();
     final messenger = ScaffoldMessenger.of(context);
@@ -251,29 +261,30 @@ class AccountMenuButton extends StatelessWidget {
     }
   }
 
-  Future<void> _showSupportDeletion(BuildContext context) => showDialog<void>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: const Text(Strings.deleteAccountTitle),
-      content: const Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SelectableText(Strings.deleteAccountBody),
-          SizedBox(height: 16),
-          SupportWhatsAppButton(
-            message: 'مرحبًا، أرغب بحذف حسابي في تطبيق رغيف.',
+  static Future<void> _showSupportDeletion(BuildContext context) =>
+      showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text(Strings.deleteAccountTitle),
+          content: const Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SelectableText(Strings.deleteAccountBody),
+              SizedBox(height: 16),
+              SupportWhatsAppButton(
+                message: 'مرحبًا، أرغب بحذف حسابي في تطبيق رغيف.',
+              ),
+            ],
           ),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text(Strings.ok),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text(Strings.ok),
+            ),
+          ],
         ),
-      ],
-    ),
-  );
+      );
 
   @override
   Widget build(BuildContext context) => PopupMenuButton<String>(
@@ -294,16 +305,6 @@ class AccountMenuButton extends StatelessWidget {
         child: ListTile(
           leading: Icon(Icons.description_outlined),
           title: Text(Strings.termsTitle),
-        ),
-      ),
-      PopupMenuItem(
-        value: _delete,
-        child: ListTile(
-          leading: Icon(Icons.delete_outline, color: AppColors.danger),
-          title: Text(
-            Strings.deleteAccountTitle,
-            style: TextStyle(color: AppColors.danger),
-          ),
         ),
       ),
     ],

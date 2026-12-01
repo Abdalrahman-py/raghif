@@ -19,6 +19,18 @@ Workflow rules this changelog lives by:
 
 ## [Unreleased]
 
+### Changed — 2026-12-01 — QR-first حجزي, postponement hidden, delete in plain sight
+
+- حجزي opens straight on the pickup ticket (`ConfirmationScreen` with
+  `embedded: true`): QR, save and share, no extra tap and no app bar of its
+  own. The old booking card and its "اعرض وصل الاستلام" step are gone.
+- Postponement ("تأجيل الحجز إلى الغد") is hidden until the owner says
+  otherwise: the booking tab no longer links to `PostponeBookingScreen`, and
+  the terms no longer promise it. The screen, the `postpone_purchase` RPC and
+  their tests stay, so it can come back with one entry point.
+- Account deletion is a button on the profile itself, as the privacy policy
+  says ("حسابي ← حذف الحساب"), instead of hiding in the three-dots menu.
+
 ### Changed — 2026-12-01 — distribution points, compact store cards, app icon
 
 - Wording: every "مخبز" in the app copy is now "نقطة توزيع" (owner: "صاحب
