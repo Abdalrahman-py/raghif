@@ -27,7 +27,10 @@ Workflow rules this changelog lives by:
 - Postponement ("تأجيل الحجز إلى الغد") is hidden until the owner says
   otherwise: the booking tab no longer links to `PostponeBookingScreen`, and
   the terms no longer promise it. The screen, the `postpone_purchase` RPC and
-  their tests stay, so it can come back with one entry point.
+  their tests stay, so it can come back with one entry point. Migration
+  `20261201150000_disable_postponement` also revokes `execute` on
+  `postpone_purchase` from `anon` and `authenticated` (applied to the live
+  project); `tests/postpone_disabled.sql` pins it.
 - Account deletion is a button on the profile itself, as the privacy policy
   says ("حسابي ← حذف الحساب"), instead of hiding in the three-dots menu.
 

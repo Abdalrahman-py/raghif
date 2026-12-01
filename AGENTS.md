@@ -32,7 +32,8 @@ cover product intent.
   `20261027140000` store_governorates, `20261027141000` notification_inbox,
   `20261027142000` update_my_profile, `20261027143000` postpone_purchase,
   `20261029120000` harden_table_privileges, `20261108120000` drop_national_id,
-  `20261108150000` drop_realtime.
+  `20261108150000` drop_realtime, `20261201120000` delete_my_account,
+  `20261201150000` disable_postponement.
 - The hosted Supabase MCP server is scoped to project `mgmerkaokkffsypnkryj` by
   its URL. Do not pass a `project_id` argument; the tool schema has no such
   field.
@@ -95,9 +96,11 @@ cover product intent.
   server RAM per connection and mobile data on weak networks. Freshness comes
   from reading on open, pull-to-refresh, own actions, pushes and app resume.
 - Postponement is hidden in the app (owner's call, 2026-12-01): nothing links
-  to `PostponeBookingScreen` and the terms do not mention it. The
-  `postpone_purchase` RPC is still live for any client that calls it. Do not
-  re-add an entry point until the owner asks.
+  to `PostponeBookingScreen`, the terms do not mention it, and migration
+  `20261201150000_disable_postponement` revokes `execute` on
+  `postpone_purchase` from every client role (applied live 2026-12-01). The
+  SQL suites re-grant it inside their own rollback. Do not re-enable it until
+  the owner asks.
 - Postponement does push: it writes an inbox row (`persist_purchase_notification`)
   and the `notification_inbox_push` trigger sends a push for every inbox insert
   (checked 2026-11-06; this note used to say it did not).
