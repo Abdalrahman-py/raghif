@@ -29,6 +29,17 @@ class FakeAuthRepository implements AuthRepository {
   ChangePinResult changePinResult = ChangePinResult.ok;
   ({String currentPin, String newPin})? lastPinChange;
 
+  /// What [deleteAccount] answers, and whether it was called.
+  DeleteAccountResult deleteAccountResult = DeleteAccountResult.deleted;
+  bool deleteAccountCalled = false;
+
+  @override
+  Future<DeleteAccountResult> deleteAccount() async {
+    if (failWith != null) throw failWith!;
+    deleteAccountCalled = true;
+    return deleteAccountResult;
+  }
+
   @override
   Future<ChangePinResult> changePin({
     required String currentPin,

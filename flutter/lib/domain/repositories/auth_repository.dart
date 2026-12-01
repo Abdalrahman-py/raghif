@@ -37,6 +37,18 @@ enum ChangePinResult {
   };
 }
 
+/// What the server said to a self-serve account deletion (`delete_my_account`).
+enum DeleteAccountResult {
+  deleted,
+
+  /// A booking still to collect today or later holds a bag (and maybe a
+  /// wallet payment to refund); deletion waits until it is done.
+  activeBooking,
+
+  /// Bakery owners and admins are deleted by support.
+  managedBySupport,
+}
+
 abstract class AuthRepository {
   Future<UserModel?> login({required String phone, required String pin});
 
@@ -75,6 +87,11 @@ abstract class AuthRepository {
     required String currentPin,
     required String newPin,
   });
+
+  /// Deletes the signed-in account on the server. Payment records are kept,
+  /// detached from it. Throws when the server could not be reached. The
+  /// caller signs out afterwards.
+  Future<DeleteAccountResult> deleteAccount();
 
   Future<void> logout();
 }

@@ -211,6 +211,22 @@ class SupabaseAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<DeleteAccountResult> deleteAccount() async {
+    try {
+      await _client.rpc('delete_my_account');
+      return DeleteAccountResult.deleted;
+    } on PostgrestException catch (e) {
+      if (e.message.contains('active booking')) {
+        return DeleteAccountResult.activeBooking;
+      }
+      if (e.message.contains('account managed by support')) {
+        return DeleteAccountResult.managedBySupport;
+      }
+      rethrow;
+    }
+  }
+
+  @override
   Future<void> logout() async {
     // Before signOut: the device_tokens RLS policy needs a live session, and
     // a token left behind keeps pushing this user's batch alerts to whoever
