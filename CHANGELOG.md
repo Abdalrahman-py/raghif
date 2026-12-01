@@ -19,6 +19,20 @@ Workflow rules this changelog lives by:
 
 ## [Unreleased]
 
+### Fixed — 2026-12-01 — three things the web build showed
+
+- Store-list header counts in Arabic: `10 مخبز متاح اليوم` became
+  `10 مخابز متاحة · 960 رغيفًا متبقيًا`. Counts now take the dual (مخبزان),
+  the plural for 3–10, and the singular accusative from 11 up; digits stay
+  inside a left-to-right isolate.
+- Purchase window read backwards under RTL (`14:00 - 06:00`): the whole range
+  is now one LTR isolate with an en dash, so it reads `06:00 – 14:00`.
+- The web build claimed "لا يوجد اتصال بالإنترنت" on every launch: the
+  connectivity probe is a cross-origin HEAD to Supabase, which a browser
+  refuses for lack of CORS headers even when the connection is fine. The probe
+  now reports online in browsers (`kIsWeb`), where the banner never made sense.
+- `test/core/i18n/strings_test.dart` pins the count forms and the isolate.
+
 ### Added — 2026-12-01 — Play listing art from the real screens
 
 - `flutter/test/visual/play_store_assets_test.dart` renders the store art from

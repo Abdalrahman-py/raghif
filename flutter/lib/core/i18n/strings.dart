@@ -146,7 +146,24 @@ class Strings {
   static const guestRetry = 'إعادة المحاولة';
   static const guestNoStores = 'لا توجد مخابز معروضة الآن';
   static String guestSummary(int stores, int bags) =>
-      '$stores مخبز متاح اليوم · $bags رغيف متبقٍ';
+      '${_count(stores, 'مخبز متاح', 'مخبزان متاحان', 'مخابز متاحة', 'مخبزًا متاحًا')}'
+      ' · '
+      '${_count(bags, 'رغيف متبقٍ', 'رغيفان متبقيان', 'أرغفة متبقية', 'رغيفًا متبقيًا')}';
+
+  /// Arabic counts three ways after two: 3–10 take the plural, 11 and up take
+  /// the singular accusative. "10 مخبز" reads as broken Arabic.
+  static String _count(
+    int n,
+    String one,
+    String two,
+    String few,
+    String many,
+  ) {
+    if (n == 1) return '${ltr('$n')} $one';
+    if (n == 2) return two;
+    if (n >= 3 && n <= 10) return '${ltr('$n')} $few';
+    return '${ltr('$n')} $many';
+  }
   static const guestSummaryNone = 'لا توجد أرغفة متاحة الآن';
   static const guestHowTitle = 'كيف يعمل رغيف؟';
   static const guestHow1 = 'اختر المخبز الأقرب لك';
@@ -212,8 +229,11 @@ class Strings {
   static const storeArchivedBadge = 'غير متاح';
   static String bagsRemaining(int remaining, int total) =>
       'المتبقي: $remaining من $total';
+  // One left-to-right isolate around the whole range: without it the dash and
+  // the two clock times reorder under RTL and "06:00 - 14:00" reads as
+  // "14:00 - 06:00".
   static String purchaseWindowRange(String openTime, String closeTime) =>
-      'وقت الشراء: $openTime - $closeTime';
+      'وقت الشراء: ${ltr('$openTime – $closeTime')}';
 
   // Store list — search, area filter, pinning, buyer context
   static const storeSearchHint = 'ابحث باسم المخبز أو المنطقة';

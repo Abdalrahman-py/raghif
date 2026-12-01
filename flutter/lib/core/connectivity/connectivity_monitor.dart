@@ -61,6 +61,10 @@ class ConnectivityMonitor {
   static Future<bool> _probeSupabase() async {
     final base = Env.supabaseUrl;
     if (base.isEmpty) return true;
+    // In a browser the probe is a cross-origin HEAD, which the server answers
+    // without CORS headers, so the fetch fails while the connection is fine —
+    // the banner would claim "no internet" on every launch of the web build.
+    if (kIsWeb) return true;
     try {
       await _client
           .head(Uri.parse('$base/auth/v1/health'))
