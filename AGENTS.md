@@ -103,6 +103,11 @@ cover product intent.
   classified.
 - Notification title/body copy is hardcoded Arabic inside the trigger (migration `20261105150000_notification_copy`, dates DD/MM/YYYY); changing it needs a migration.
 - The inbox fetch is capped at 100 rows; add pagination before it grows past that.
+- Account deletion is self-serve: `delete_my_account()` deletes the auth user
+  (profile, bookings, inbox, tokens cascade) and keeps `payments` detached
+  (`user_id`/`purchase_id` set null) for legal retention. It refuses owners,
+  admins and buyers with a `waiting`/`notified` booking today or later;
+  support handles those. Nothing purges detached payments yet.
 
 ## Backend hardening (from the old review branch)
 

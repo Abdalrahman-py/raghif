@@ -67,7 +67,7 @@ class AccountScreen extends StatelessWidget {
           ? null
           : AppBar(
               title: const Text('حسابي'),
-              actions: const [AccountMenuButton()],
+              actions: [AccountMenuButton(authRepository: authRepository)],
             ),
       body: SafeArea(
         child: BlocBuilder<AuthBloc, AuthState>(
@@ -177,7 +177,10 @@ class AccountScreen extends StatelessWidget {
 /// account-deletion request. They are rarely needed, so they live here instead
 /// of taking space on the profile itself.
 class AccountMenuButton extends StatelessWidget {
-  const AccountMenuButton({super.key});
+  const AccountMenuButton({super.key, this.authRepository});
+
+  /// Test seam, as on [AccountScreen]. Production resolves it from [sl].
+  final AuthRepository? authRepository;
 
   static const _privacy = 'privacy';
   static const _terms = 'terms';
@@ -194,21 +197,46 @@ class AccountMenuButton extends StatelessWidget {
           context,
         ).push(MaterialPageRoute(builder: (_) => const LegalScreen.terms()));
       case _delete:
-        showDialog<void>(
+        _deleteAccount(context);
+    }
+  }
+
+  Future<void> _deleteAccount(BuildContext context) async {
+    final repository =
+        authRepository ??
+        (sl.isRegistered<AuthRepository>() ? sl<AuthRepository>() : null);
+    if (repository == null) return;
+    final bloc = context.read<AuthBloc>();
+    final messenger = ScaffoldMessenger.of(context);
+    final confirmed = await confirmAction(
+      context,
+      title: Strings.deleteAccountTitle,
+      body: Strings.deleteAccountConfirmBody,
+      confirmLabel: Strings.deleteAccountConfirm,
+    );
+    if (!confirmed || !context.mounted) return;
+    final DeleteAccountResult result;
+    try {
+      result = await repository.deleteAccount();
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text(Strings.deleteAccountFailed)),
+      );
+      return;
+    }
+    switch (result) {
+      case DeleteAccountResult.deleted:
+        bloc.add(const LogoutRequestedEvent());
+        messenger.showSnackBar(
+          const SnackBar(content: Text(Strings.deleteAccountDone)),
+        );
+      case DeleteAccountResult.activeBooking:
+        if (!context.mounted) return;
+        await showDialog<void>(
           context: context,
           builder: (context) => AlertDialog(
             title: const Text(Strings.deleteAccountTitle),
-            content: const Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SelectableText(Strings.deleteAccountBody),
-                SizedBox(height: 16),
-                SupportWhatsAppButton(
-                  message: 'مرحبًا، أرغب بحذف حسابي في تطبيق رغيف.',
-                ),
-              ],
-            ),
+            content: const Text(Strings.deleteAccountActiveBooking),
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(context).pop(),
@@ -217,8 +245,35 @@ class AccountMenuButton extends StatelessWidget {
             ],
           ),
         );
+      case DeleteAccountResult.managedBySupport:
+        if (!context.mounted) return;
+        await _showSupportDeletion(context);
     }
   }
+
+  Future<void> _showSupportDeletion(BuildContext context) => showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text(Strings.deleteAccountTitle),
+      content: const Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SelectableText(Strings.deleteAccountBody),
+          SizedBox(height: 16),
+          SupportWhatsAppButton(
+            message: 'مرحبًا، أرغب بحذف حسابي في تطبيق رغيف.',
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text(Strings.ok),
+        ),
+      ],
+    ),
+  );
 
   @override
   Widget build(BuildContext context) => PopupMenuButton<String>(

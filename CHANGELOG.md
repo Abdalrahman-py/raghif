@@ -19,6 +19,18 @@ Workflow rules this changelog lives by:
 
 ## [Unreleased]
 
+### Added — 2026-12-01 — delete your account from inside the app
+
+- حسابي → ⋮ → حذف الحساب now deletes the account after one confirmation and
+  signs out (Apple 5.1.1(v), Google Play account deletion). Migration
+  `20261201120000_delete_my_account` adds `delete_my_account()`; payment
+  records survive, detached from the deleted user, as the privacy policy
+  promises. Bakery owners, admins and buyers with a booking still to collect
+  are refused with a message (support or wait). SQL suite and widget tests
+  cover each path.
+- The in-app privacy text points to the self-serve path. The delete-account
+  dialog no longer asks for a national ID.
+
 ### Added — 2026-12-01 — iOS app and TestFlight builds from CI
 
 - `flutter/ios/`: iPhone-only iOS project, bundle ID `com.raghif.raghif`,

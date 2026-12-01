@@ -24,9 +24,17 @@ class Strings {
   static const termsTitle = 'شروط الاستخدام';
   static const phoneChangeViaSupport =
       'لتغيير رقم الجوال راسل الدعم على واتساب: $supportWhatsapp';
-  static const deleteAccountTitle = 'طلب حذف الحساب';
+  static const deleteAccountTitle = 'حذف الحساب';
+  static const deleteAccountConfirmBody =
+      'سيُحذف حسابك وحجوزاتك وإشعاراتك نهائيًا، ولا يمكن التراجع عن ذلك. نحتفظ بسجلات الدفع فقط المدة التي يفرضها القانون.';
+  static const deleteAccountConfirm = 'حذف الحساب نهائيًا';
+  static const deleteAccountDone = 'تم حذف حسابك';
+  static const deleteAccountActiveBooking =
+      'لديك حجز لم تستلمه بعد. يمكنك حذف حسابك بعد انتهاء يوم الحجز.';
+  static const deleteAccountFailed =
+      'تعذّر حذف الحساب. تأكد من الاتصال بالإنترنت وحاول مرة أخرى.';
   static const deleteAccountBody =
-      'لحذف حسابك أو تعطيله راسل الدعم على واتساب: $supportWhatsapp مع ذكر اسمك ورقم هويتك، وسنتحقق منك ثم ننفّذ الطلب.';
+      'حسابات أصحاب المخابز يحذفها الدعم. راسلنا على واتساب: $supportWhatsapp من رقم جوالك المسجّل مع ذكر اسمك، وسنتحقق منك ثم ننفّذ الطلب.';
   static const ownerViaSupport =
       'هل أنت صاحب مخبز؟ راسل الدعم على واتساب: $supportWhatsapp لإضافة مخبزك.';
   static const contactSupportWhatsapp = 'تواصل مع الدعم على واتساب';

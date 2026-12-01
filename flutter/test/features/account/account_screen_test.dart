@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raghif/core/i18n/strings.dart';
 import 'package:raghif/domain/models/user_model.dart';
+import 'package:raghif/domain/repositories/auth_repository.dart';
 import 'package:raghif/features/account/account_screen.dart';
 import 'package:raghif/features/auth/bloc/auth_bloc.dart';
 
@@ -177,24 +178,38 @@ void main() {
     expect(bloc.state, isA<Authenticated>());
   });
 
+  Future<(AuthBloc, FakeAuthRepository)> pumpAccount(
+    WidgetTester tester, {
+    DeleteAccountResult result = DeleteAccountResult.deleted,
+  }) async {
+    final repository = FakeAuthRepository(
+      users: const [user],
+      sessionUserId: 'account-a',
+    )..deleteAccountResult = result;
+    final bloc = AuthBloc(authRepository: repository);
+    addTearDown(bloc.close);
+    bloc.add(const CheckAuthSessionEvent());
+    await tester.pumpWidget(
+      BlocProvider.value(
+        value: bloc,
+        child: MaterialApp(home: AccountScreen(authRepository: repository)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    return (bloc, repository);
+  }
+
+  Future<void> openDelete(WidgetTester tester) async {
+    await tester.tap(find.byKey(const Key('account-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.deleteAccountTitle));
+    await tester.pumpAndSettle();
+  }
+
   testWidgets(
     'privacy, terms and delete-account live in the three-dots menu, not the page',
     (tester) async {
-      final bloc = AuthBloc(
-        authRepository: FakeAuthRepository(
-          users: const [user],
-          sessionUserId: 'account-a',
-        ),
-      );
-      addTearDown(bloc.close);
-      bloc.add(const CheckAuthSessionEvent());
-      await tester.pumpWidget(
-        BlocProvider.value(
-          value: bloc,
-          child: const MaterialApp(home: AccountScreen()),
-        ),
-      );
-      await tester.pumpAndSettle();
+      await pumpAccount(tester);
 
       expect(find.text(Strings.privacyTitle), findsNothing);
       expect(find.text(Strings.termsTitle), findsNothing);
@@ -205,17 +220,60 @@ void main() {
       expect(find.text(Strings.privacyTitle), findsOneWidget);
       expect(find.text(Strings.termsTitle), findsOneWidget);
       expect(find.text(Strings.deleteAccountTitle), findsOneWidget);
-
-      await tester.tap(find.text(Strings.deleteAccountTitle));
-      await tester.pumpAndSettle();
-      expect(find.byType(AlertDialog), findsOneWidget);
-      expect(
-        find.descendant(
-          of: find.byType(AlertDialog),
-          matching: find.text(Strings.contactSupportWhatsapp),
-        ),
-        findsOneWidget,
-      );
     },
   );
+
+  testWidgets('cancelling the confirmation deletes nothing', (tester) async {
+    final (bloc, repository) = await pumpAccount(tester);
+    await openDelete(tester);
+    expect(find.text(Strings.deleteAccountConfirmBody), findsOneWidget);
+
+    await tester.tap(find.text(Strings.cancelLabel));
+    await tester.pumpAndSettle();
+    expect(repository.deleteAccountCalled, isFalse);
+    expect(bloc.state, isA<Authenticated>());
+  });
+
+  testWidgets('confirming deletes the account and signs out', (tester) async {
+    final (bloc, repository) = await pumpAccount(tester);
+    await openDelete(tester);
+    await tester.tap(find.text(Strings.deleteAccountConfirm));
+    await tester.pumpAndSettle();
+
+    expect(repository.deleteAccountCalled, isTrue);
+    expect(bloc.state, isA<Unauthenticated>());
+    expect(find.text(Strings.deleteAccountDone), findsOneWidget);
+  });
+
+  testWidgets('a booking still to collect blocks deletion', (tester) async {
+    final (bloc, _) = await pumpAccount(
+      tester,
+      result: DeleteAccountResult.activeBooking,
+    );
+    await openDelete(tester);
+    await tester.tap(find.text(Strings.deleteAccountConfirm));
+    await tester.pumpAndSettle();
+
+    expect(find.text(Strings.deleteAccountActiveBooking), findsOneWidget);
+    expect(bloc.state, isA<Authenticated>());
+  });
+
+  testWidgets('bakery owners are sent to support on WhatsApp', (tester) async {
+    final (bloc, _) = await pumpAccount(
+      tester,
+      result: DeleteAccountResult.managedBySupport,
+    );
+    await openDelete(tester);
+    await tester.tap(find.text(Strings.deleteAccountConfirm));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text(Strings.contactSupportWhatsapp),
+      ),
+      findsOneWidget,
+    );
+    expect(bloc.state, isA<Authenticated>());
+  });
 }
