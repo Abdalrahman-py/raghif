@@ -46,6 +46,10 @@ void main() {
     expect(scheme.surface, AppColors.background);
     expect(scheme.surfaceContainerLowest, AppColors.surface);
     expect(scheme.error, AppColors.danger);
+    expect(scheme.secondaryContainer, AppColors.neutralContainer);
+    expect(scheme.surfaceContainer, AppColors.warmSurface);
+    expect(scheme.surfaceContainerHighest, AppColors.border);
+    expect(scheme.inverseSurface, AppColors.navy);
     expect(theme.extension<StatusColors>(), isNotNull);
   });
 
@@ -65,8 +69,35 @@ void main() {
     );
   });
 
-  test('text on unoverridden scheme roles is at least 4.5:1', () {
+  test('text on every scheme and status pair is at least 4.5:1', () {
+    final status = StatusColors.light;
     final pairs = <String, (Color, Color)>{
+      'onSecondary/secondary': (scheme.onSecondary, scheme.secondary),
+      'onTertiary/tertiary': (scheme.onTertiary, scheme.tertiary),
+      'onError/error': (scheme.onError, scheme.error),
+      'onInverseSurface/inverseSurface': (
+        scheme.onInverseSurface,
+        scheme.inverseSurface,
+      ),
+      'inversePrimary/inverseSurface': (
+        scheme.inversePrimary,
+        scheme.inverseSurface,
+      ),
+      'success': (status.onSuccessContainer, status.successContainer),
+      'warning': (status.onWarningContainer, status.warningContainer),
+      'neutral': (status.onNeutralContainer, status.neutralContainer),
+      for (final (name, bg) in [
+        ('surfaceDim', scheme.surfaceDim),
+        ('surfaceBright', scheme.surfaceBright),
+        ('surfaceContainerLowest', scheme.surfaceContainerLowest),
+        ('surfaceContainerLow', scheme.surfaceContainerLow),
+        ('surfaceContainer', scheme.surfaceContainer),
+        ('surfaceContainerHigh', scheme.surfaceContainerHigh),
+        ('surfaceContainerHighest', scheme.surfaceContainerHighest),
+      ]) ...{
+        'onSurface/$name': (scheme.onSurface, bg),
+        'onSurfaceVariant/$name': (scheme.onSurfaceVariant, bg),
+      },
       'onPrimary/primary': (scheme.onPrimary, scheme.primary),
       'onPrimaryContainer/primaryContainer': (
         scheme.onPrimaryContainer,
@@ -79,10 +110,6 @@ void main() {
       'onTertiaryContainer/tertiaryContainer': (
         scheme.onTertiaryContainer,
         scheme.tertiaryContainer,
-      ),
-      'onSurfaceVariant/surfaceContainerHighest': (
-        scheme.onSurfaceVariant,
-        scheme.surfaceContainerHighest,
       ),
       'onSurface/surface': (scheme.onSurface, scheme.surface),
       'onErrorContainer/errorContainer': (
