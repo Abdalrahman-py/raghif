@@ -29,6 +29,13 @@ Workflow rules this changelog lives by:
   extra-large) and the QR scanner viewport (28 → extra-large). Pending owner
   confirmation of the scale.
 
+### Changed — 2026-12-01 — TextTheme font test (issue 75)
+
+- All 15 Material 3 `TextTheme` roles were already mapped to `AppTypography`
+  sizes at or above 15sp (commit `7471fb1`). The theme test now also checks
+  that every role uses IBM Plex Sans Arabic, so no stock widget can fall back
+  to Roboto or under the 15sp floor without CI failing. No visual change.
+
 ### Removed — 2026-12-01 — Demo and simulated sign-up and payment paths
 
 - The login screen no longer offers demo accounts (`SHOW_DEMO_ACCOUNTS`, the
