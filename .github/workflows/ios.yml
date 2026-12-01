@@ -1,0 +1,130 @@
+name: iOS TestFlight
+
+# Builds the iOS app on a macOS runner, signs it with Apple's cloud signing
+# (App Store Connect API key, automatic signing) and uploads it to App Store
+# Connect, where it shows up in TestFlight. No Mac or certificate files are
+# needed: Xcode creates and manages the distribution certificate and profile.
+#
+# Manual only for now. Add a `push: branches: [master]` trigger once the
+# first upload has gone through.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-testflight
+  cancel-in-progress: true
+
+jobs:
+  testflight:
+    # App Store uploads need the Xcode 26+ SDK. The image's default Xcode is
+    # used on purpose: a newer one may not support the pinned Flutter yet.
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: ./.github/actions/flutter
+
+      # DefaultFirebaseOptions throws on iOS until `flutterfire configure`
+      # adds the iOS app, and Firebase.initializeApp runs at start-up: such a
+      # build would crash on launch. Stop before uploading it.
+      - name: Check Firebase is configured for iOS
+        working-directory: flutter
+        run: |
+          if grep -q "have not been configured for ios" lib/firebase_options.dart; then
+            echo "::error::Add the iOS app to Firebase and run 'flutterfire configure --platforms=android,ios' (see AGENTS.md)"
+            exit 1
+          fi
+
+      # Same as release.yml: the shipped app needs the real backend.
+      - name: Write real .env
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL || secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY || secrets.SUPABASE_ANON_KEY }}
+        working-directory: flutter
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::Set repo variables (or secrets) SUPABASE_URL and SUPABASE_ANON_KEY"
+            exit 1
+          fi
+          printf 'SUPABASE_URL=%s\nSUPABASE_ANON_KEY=%s\n' "$SUPABASE_URL" "$SUPABASE_ANON_KEY" > .env
+
+      # The key needs the Admin role: cloud signing creates the distribution
+      # certificate on first use.
+      - name: Write App Store Connect API key
+        env:
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.APP_STORE_CONNECT_KEY_P8_BASE64 }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [ -z "$ASC_KEY_ID" ] || [ -z "$ASC_ISSUER_ID" ] || [ -z "$ASC_KEY_P8_BASE64" ] || [ -z "$APPLE_TEAM_ID" ]; then
+            echo "::error::Set repo secrets APP_STORE_CONNECT_KEY_ID, APP_STORE_CONNECT_ISSUER_ID, APP_STORE_CONNECT_KEY_P8_BASE64 and APPLE_TEAM_ID"
+            exit 1
+          fi
+          KEY_PATH="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
+          echo "$ASC_KEY_P8_BASE64" | base64 --decode > "$KEY_PATH"
+          {
+            echo "ASC_KEY_PATH=$KEY_PATH"
+            echo "ASC_KEY_ID=$ASC_KEY_ID"
+            echo "ASC_ISSUER_ID=$ASC_ISSUER_ID"
+            echo "APPLE_TEAM_ID=$APPLE_TEAM_ID"
+          } >> "$GITHUB_ENV"
+
+      # Every upload needs a higher build number than the last; the run number
+      # only grows. The version name stays the one in pubspec.yaml.
+      - name: Build Flutter (unsigned)
+        working-directory: flutter
+        run: >
+          flutter build ios --release --no-codesign
+          --build-number=${{ github.run_number }}
+          --obfuscate --split-debug-info=build/symbols
+
+      - name: Archive
+        working-directory: flutter/ios
+        run: |
+          xcodebuild archive \
+            -workspace Runner.xcworkspace -scheme Runner -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+
+      # destination=upload sends the build straight to App Store Connect.
+      - name: Export and upload to App Store Connect
+        run: |
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$APPLE_TEAM_ID</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict>
+          </plist>
+          EOF
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+
+      # Obfuscated Dart stack traces need these to be read.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-dart-symbols-${{ github.run_number }}
+          path: flutter/build/symbols
+          retention-days: 90

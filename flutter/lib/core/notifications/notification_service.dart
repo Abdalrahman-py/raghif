@@ -41,7 +41,13 @@ class NotificationService {
     if (kIsWeb || _initialized) return;
 
     const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
-    const iosInit = DarwinInitializationSettings();
+    // No prompt at start-up: FcmService asks after the first frame, and iOS
+    // shares that one permission with local notifications.
+    const iosInit = DarwinInitializationSettings(
+      requestAlertPermission: false,
+      requestBadgePermission: false,
+      requestSoundPermission: false,
+    );
     await _plugin.initialize(
       const InitializationSettings(android: androidInit, iOS: iosInit),
     );

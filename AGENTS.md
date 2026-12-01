@@ -119,6 +119,16 @@ idempotent `reserve_bag` (`20261121120000_publish_hardening`). Its spec rewrite
 - `release.yml` runs on a push to `master`: builds the release APK and app
   bundle (`.aab`, for Play) with the real Supabase project and replaces the
   rolling `latest` release.
+- `ios.yml` (manual, `workflow_dispatch`) builds the iOS app on `macos-26`,
+  signs it with Apple cloud signing and uploads it to App Store Connect /
+  TestFlight. Secrets: `APPLE_TEAM_ID`, `APP_STORE_CONNECT_KEY_ID`,
+  `APP_STORE_CONNECT_ISSUER_ID`, `APP_STORE_CONNECT_KEY_P8_BASE64` (an Admin
+  API key, base64 of the `.p8`). It refuses to run until
+  `lib/firebase_options.dart` has iOS options: add an iOS app with bundle ID
+  `com.raghif.raghif` in Firebase, run `flutterfire configure
+  --platforms=android,ios`, and upload an APNs key in Firebase → Cloud
+  Messaging, or iOS gets no pushes. The app is iPhone-only
+  (`TARGETED_DEVICE_FAMILY = 1`) and Arabic-only (`CFBundleLocalizations`).
 - `apk.yml` builds both a debug and a release APK and uploads them as one
   artifact; it never touches `latest`.
 - `SUPABASE_URL` / `SUPABASE_ANON_KEY` live in repo variables (they ship inside

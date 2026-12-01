@@ -19,6 +19,19 @@ Workflow rules this changelog lives by:
 
 ## [Unreleased]
 
+### Added — 2026-12-01 — iOS app and TestFlight builds from CI
+
+- `flutter/ios/`: iPhone-only iOS project, bundle ID `com.raghif.raghif`,
+  iOS 15+. Arabic display name and locale, camera and photo-save prompts in
+  Arabic, push background mode and entitlement, foreground notifications,
+  export-compliance flag, and launcher icons without alpha.
+- Local notifications no longer ask for permission at start-up on iOS; the
+  one prompt still comes from `FcmService` after the first frame.
+- `.github/workflows/ios.yml`: manual workflow that builds on `macos-26`,
+  signs with Apple cloud signing through an App Store Connect API key and
+  uploads to TestFlight. It stops if Firebase has no iOS options yet,
+  because the app would crash at start-up.
+
 ### Changed — 2026-11-21 — in-range dependency upgrade
 
 - `flutter pub upgrade` within the existing `pubspec.yaml` constraints: 67
