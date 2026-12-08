@@ -35,7 +35,7 @@ cover product intent.
   `20261108150000` drop_realtime, `20261201120000` delete_my_account,
   `20261201150000` disable_postponement, `20261201155000`
   drop_simulated_payment_and_verification, `20261201160000`
-  close_booking_until_jawwal_pay.
+  close_booking_until_jawwal_pay, `20261205120000` elias_payment_holds.
 - The hosted Supabase MCP server is scoped to project `mgmerkaokkffsypnkryj` by
   its URL. Do not pass a `project_id` argument; the tool schema has no such
   field.
@@ -108,8 +108,35 @@ cover product intent.
   and `record_wallet_payment` were removed in `20261201155000`. When the
   merchant manual arrives: charge the buyer's own account phone only (never a
   typed number), record the payment from the server after the provider
-  confirms it, create the booking only then, and re-grant `reserve_bag` (or its
-  successor) in a migration. Never show a charge that did not happen.
+  confirms it, and create the booking only then. The successor is `elias-pay`
+  (below). Keep `reserve_bag` revoked forever: it skips payment and ignores
+  open holds, so granting it again would oversell. Never show a charge that
+  did not happen.
+- Jawwal Pay goes through ELIAS PRO API v2 (`https://merchant.elias-pro.com/guide`).
+  Backend is live but **booking stays closed** (no checkout UI, no store
+  priced for it). Live since 2026-12-08: migration
+  `20261205120000_elias_payment_holds` (`db push`) and `elias-pay` v1
+  (`--use-api`; Docker bundling stalls). `elias-webhook` deployed 2026-12-05
+  (`--no-verify-jwt --use-api`); all five secrets set 2026-12-06. Pieces:
+  edge functions `elias-pay` (start / confirm / status) and `elias-webhook`
+  (`verify_jwt = false`, HMAC-checked), shared client in
+  `functions/_shared/elias.ts`. The app has no checkout UI yet.
+  - A bag is held in `payment_holds` before the OTP is sent; a `purchases` row
+    is created only by `elias_settle` on `paid`. Holds are released only on a
+    final unpaid status from Elias (`failed`/`expired`/`cancelled`) or a
+    create Elias refused outright, never on a timer. A late `paid` is still
+    booked even if that oversells by one; `needs_refund` flags a paid hold
+    that could not be booked (manual refund).
+  - Amount = `elias_charge_amount(bag_price)`: grossed up for a ~6% fee
+    (owner's call, fee rate unconfirmed by Elias).
+  - Elias allowlists one IP per key and Supabase has no static egress, so calls
+    go through a Caddy proxy on a shared VPS: `ELIAS_BASE_URL` =
+    `https://43-156-53-131.sslip.io`, header `X-Proxy-Token`. The VPS also
+    hosts an unrelated live site; touch only `/etc/caddy/elias-proxy.caddy`.
+  - Secrets (dashboard only): `ELIAS_BASE_URL`, `ELIAS_API_KEY`,
+    `ELIAS_API_SECRET`, `ELIAS_PROXY_TOKEN`, `ELIAS_WEBHOOK_SECRET`.
+  - Never test with a real `POST /payments` casually: it sends an SMS and
+    charges a real wallet.
 - There is no Realtime. Do not re-add a channel or a polling timer: it costs
   server RAM per connection and mobile data on weak networks. Freshness comes
   from reading on open, pull-to-refresh, own actions, pushes and app resume.
@@ -185,3 +212,17 @@ idempotent `reserve_bag` (`20261121120000_publish_hardening`). Its spec rewrite
 - Add a `CHANGELOG.md` entry before committing a change.
 - Work on a branch, open a PR, let CI go green, then merge to `master`.
 - Never commit `.env`, keystores, tokens or service keys.
+
+## Agent skills
+
+### Issue tracker
+
+GitHub Issues on Abdalrahman-py/raghif, through the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default labels (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
