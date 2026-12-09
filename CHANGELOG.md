@@ -19,6 +19,20 @@ Workflow rules this changelog lives by:
 
 ## [Unreleased]
 
+### Added — 2026-12-09 — Payments go to the bakery's own wallet (#102)
+
+- New `store_payment_accounts`: one Jawwal Pay wallet per bakery, readable
+  only by the service role. #101 adds the checked admin setter; until then a
+  wallet is added by hand.
+- A bakery with no wallet cannot sell: `elias-pay` start answers 409
+  `bakery_not_ready` before any bag is held or code sent.
+- Each hold keeps a copy of the bakery wallet and the buyer's phone. The Elias
+  create and its retries send that copy, so a wallet change mid-payment
+  changes nothing for that payment.
+- A `paid` into another wallet, or with no wallet named, is recorded with no
+  booking, flagged `wallet_mismatch`, and the held bag goes back on sale.
+- New migration `20261209130000`.
+
 ### Changed — 2026-12-09 — Every Jawwal Pay payment is recorded (#100, not live)
 
 - A `paid` result that cannot become a booking is no longer rolled back. It

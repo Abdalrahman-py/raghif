@@ -36,6 +36,7 @@ Deno.serve(async (req: Request) => {
         p_provider_transaction_id: p.provider_transaction_id ?? null,
         p_amount: p.amount != null ? Number(p.amount) : null,
         p_external_reference: p.external_reference ?? null,
+        p_provider_account_username: p.provider_account_username ?? null,
         p_merchant_commission: p.merchant_commission_amount != null ? Number(p.merchant_commission_amount) : null,
       });
       if (error && !error.message.includes("unknown payment_reference")) throw new Error(error.message);

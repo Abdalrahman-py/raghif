@@ -12,7 +12,8 @@ const auth = new Headers({ authorization: "Bearer good-jwt" });
 function hold(over: Partial<Hold> = {}): Hold {
   return {
     id: "h-1", store_id: STORE, amount: "3.20", status: "pending", payment_reference: null,
-    elias_status: null, purchase_id: null, needs_refund: false, refund_reason: null, ...over,
+    elias_status: null, purchase_id: null, needs_refund: false, refund_reason: null,
+    provider_account_username: "wallet-a", mobile: "0591234567", ...over,
   };
 }
 
@@ -85,6 +86,7 @@ test("start holds the bag, then creates the payment for the account phone and se
   assert.equal(c.body!.mobile, "0591234567"); // account phone, never from the app
   assert.equal(c.body!.external_reference, "h-1");
   assert.equal(c.body!.provider, "jawwal_pay");
+  assert.equal(c.body!.provider_account_username, "wallet-a"); // the hold's bakery wallet
 });
 
 test("sold out is reported before any SMS is sent", async () => {
@@ -138,7 +140,7 @@ test("start on a hold that already has a payment re-reads it instead of creating
 test("confirm uses the caller's own payment reference and books on paid", async () => {
   const h = harness({
     latest: hold({ payment_reference: "PAY-1" }),
-    elias: () => ({ http: 200, body: { status: "paid", provider_transaction_id: "JP-9", amount: "3.20", external_reference: "h-1", merchant_commission_amount: "0.19" } }),
+    elias: () => ({ http: 200, body: { status: "paid", provider_transaction_id: "JP-9", amount: "3.20", external_reference: "h-1", merchant_commission_amount: "0.19", provider_account_username: "wallet-a" } }),
   });
   const out = await handle(auth, { action: "confirm", otp: "12345", payment_reference: "SOMEONE-ELSE" }, h.deps);
   assert.equal(out.status, 200);
@@ -149,7 +151,7 @@ test("confirm uses the caller's own payment reference and books on paid", async 
   const settle = h.rpcs.find((r) => r.name === "elias_settle")!;
   assert.deepEqual(settle.args, {
     p_reference: "PAY-1", p_status: "paid", p_provider_transaction_id: "JP-9",
-    p_amount: 3.2, p_external_reference: "h-1", p_merchant_commission: 0.19,
+    p_amount: 3.2, p_external_reference: "h-1", p_provider_account_username: "wallet-a", p_merchant_commission: 0.19,
   });
   assert.equal(out.body.needs_refund, false);
   assert.equal(out.body.refund_reason, null);
@@ -227,4 +229,23 @@ test("a paid that could not book is reported with its refund reason, not as an e
   assert.equal(out.body.needs_refund, true);
   assert.equal(out.body.refund_reason, "amount_mismatch");
   assert.equal(h.rpcs.find((r) => r.name === "elias_settle")!.args.p_merchant_commission, null);
+});
+
+test("a bakery with no wallet: bakery_not_ready before any Elias call", async () => {
+  const h = harness({ holdResult: new Error("bakery has no wallet") });
+  assert.deepEqual(await handle(auth, { action: "start", store_id: STORE }, h.deps), {
+    status: 409, body: { error: "bakery_not_ready" },
+  });
+  assert.equal(h.calls.length, 0);
+});
+
+test("the create sends the hold's wallet and phone copy, even if the account changed since", async () => {
+  const h = harness({
+    phone: "0599999999",
+    holdResult: hold({ provider_account_username: "wallet-at-hold", mobile: "0591234567" }),
+    elias: () => created,
+  });
+  await handle(auth, { action: "start", store_id: STORE }, h.deps);
+  assert.equal(h.calls[0].body!.provider_account_username, "wallet-at-hold");
+  assert.equal(h.calls[0].body!.mobile, "0591234567");
 });

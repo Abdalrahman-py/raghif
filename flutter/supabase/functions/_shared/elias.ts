@@ -31,6 +31,8 @@ export interface EliasPayment {
   amount?: string | number;
   external_reference?: string | null;
   merchant_commission_amount?: string | number | null;
+  /** The Jawwal Pay wallet the payment was made into. */
+  provider_account_username?: string | null;
   error_code?: string;
   message?: string;
 }
