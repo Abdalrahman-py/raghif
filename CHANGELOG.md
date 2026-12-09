@@ -19,6 +19,11 @@ Workflow rules this changelog lives by:
 
 ## [Unreleased]
 
+### Changed — 2026-12-09 — AGENTS.md lists every hold release path
+
+- AGENTS.md Elias section now names all three ways a pending hold gives its
+  bag back (final unpaid status, no code attempts left, abandoned) once.
+
 ### Added — 2026-12-09 — Abandoned holds give the bag back (#105)
 
 - Migration `20261209170000_elias_abandoned_holds`: hold status `abandoned`
