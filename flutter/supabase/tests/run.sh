@@ -3,7 +3,7 @@
 # Needs docker; touches nothing but the disposable container.
 set -euo pipefail
 cd "$(dirname "$0")"
-NAME=raghif-sqltest
+NAME=${SQLTEST_NAME:-raghif-sqltest} # set a unique name to run suites in parallel
 IMAGE=${PG_IMAGE:-pgvector/pgvector:pg18}
 docker rm -f "$NAME" >/dev/null 2>&1 || true
 docker run -d --name "$NAME" -e POSTGRES_PASSWORD=x "$IMAGE" >/dev/null

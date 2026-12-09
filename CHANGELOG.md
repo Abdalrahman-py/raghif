@@ -19,6 +19,10 @@ Workflow rules this changelog lives by:
 
 ## [Unreleased]
 
+### Changed — 2026-12-09 — SQL suites can run side by side
+
+- `tests/run.sh` takes `SQLTEST_NAME` for its throwaway container name.
+
 ### Added — 2026-12-09 — Admins link a bakery wallet, checked with Elias (#101)
 
 - `admin-api` action `set-store-wallet {storeId, username}`. It saves the
