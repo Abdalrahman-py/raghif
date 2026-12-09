@@ -34,6 +34,7 @@ psql < delete_my_account.sql
 psql < elias_payment_holds.sql
 psql < elias_unbookable_paid.sql
 psql < elias_bakery_wallet.sql
+psql < elias_account_deleted.sql
 psql < elias_needs_refund.sql
 psql < booking_closed.sql
 psql < postpone_disabled.sql
