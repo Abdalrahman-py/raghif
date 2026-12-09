@@ -168,10 +168,6 @@ $$;
 -- Apply a payment status read from Elias. Safe to call any number of times
 -- and concurrently (confirm reply, status poll and webhook can all race):
 -- the first `paid` decides, the rest return the same hold.
-
--- Apply a payment status read from Elias. Safe to call any number of times
--- and concurrently (confirm reply, status poll and webhook can all race):
--- the first `paid` decides, the rest return the same hold.
 create or replace function public.elias_settle(
   p_reference text, p_status text, p_provider_transaction_id text default null,
   p_amount numeric default null, p_external_reference text default null,
