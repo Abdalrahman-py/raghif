@@ -125,8 +125,13 @@ cover product intent.
     is created only by `elias_settle` on `paid`. Holds are released only on a
     final unpaid status from Elias (`failed`/`expired`/`cancelled`) or a
     create Elias refused outright, never on a timer. A late `paid` is still
-    booked even if that oversells by one; `needs_refund` flags a paid hold
-    that could not be booked (manual refund).
+    booked even if that oversells by one. A `paid` that cannot book is still
+    recorded in `payments` (no booking), its hold flagged `needs_refund` with a
+    `refund_reason`, and a pending hold's bag goes back on sale (manual refund;
+    `20261209120000`, not live yet). `20261205120000` is live: put every
+    further Elias change in a new migration. Deploy order: apply the migration
+    first, then redeploy `elias-webhook` and `elias-pay`; new functions pass
+    `p_merchant_commission`, which the live `elias_settle` does not accept.
   - Amount = `elias_charge_amount(bag_price)`: grossed up for a ~6% fee
     (owner's call, fee rate unconfirmed by Elias).
   - Elias allowlists one IP per key and Supabase has no static egress, so calls

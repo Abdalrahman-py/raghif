@@ -19,6 +19,21 @@ Workflow rules this changelog lives by:
 
 ## [Unreleased]
 
+### Changed — 2026-12-09 — Every Jawwal Pay payment is recorded (#100, not live)
+
+- A `paid` result that cannot become a booking is no longer rolled back. It
+  records one payment with no booking, flags the hold `needs_refund` with a
+  `refund_reason`, and puts a held bag back on sale. Reasons: wrong amount or
+  external reference (`amount_mismatch`), buyer already booked that day
+  (`already_booked`, which used to leave the bag held), or a hold from an
+  earlier day (`day_passed`: no booking, today's stock untouched).
+- The payment row keeps the amount Elias reports and Elias's
+  `merchant_commission_amount`.
+- `elias_settle` takes three new optional inputs (wallet, OTP attempts left,
+  commission); the deployed webhook keeps working until redeployed.
+- `elias-pay` replies carry `refund_reason`; the `payment_mismatch` error is gone.
+- New migration `20261209120000`; `20261205120000` is live and not edited.
+
 ### Added — 2026-12-05 — Jawwal Pay backend through ELIAS PRO (not live)
 
 - `payment_holds` holds a bag while the buyer pays. A booking is created only

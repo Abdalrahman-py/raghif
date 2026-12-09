@@ -16,8 +16,8 @@ begin
      or has_table_privilege('anon', 'public.payment_holds', 'select') then
     raise exception 'clients can read payment_holds'; end if;
   if has_function_privilege('authenticated', 'public.elias_hold_bag(uuid, uuid)', 'execute')
-     or has_function_privilege('authenticated', 'public.elias_settle(text, text, text, numeric, text)', 'execute')
-     or has_function_privilege('anon', 'public.elias_settle(text, text, text, numeric, text)', 'execute')
+     or has_function_privilege('authenticated', 'public.elias_settle(text, text, text, numeric, text, text, int, numeric)', 'execute')
+     or has_function_privilege('anon', 'public.elias_settle(text, text, text, numeric, text, text, int, numeric)', 'execute')
      or has_function_privilege('authenticated', 'public.elias_release_unsent(uuid)', 'execute')
      or has_function_privilege('authenticated', 'public.elias_attach_reference(uuid, text, text)', 'execute') then
     raise exception 'clients can call elias_* functions'; end if;
@@ -41,7 +41,7 @@ insert into public.stores(id, name, owner_id, status, is_open, daily_bag_limit, 
 -- The edge functions call these as service_role; the assertions below run as
 -- the table owner so they can read every table.
 do $$ begin
-  if not has_function_privilege('service_role', 'public.elias_settle(text, text, text, numeric, text)', 'execute')
+  if not has_function_privilege('service_role', 'public.elias_settle(text, text, text, numeric, text, text, int, numeric)', 'execute')
      or not has_function_privilege('service_role', 'public.elias_hold_bag(uuid, uuid)', 'execute') then
     raise exception 'service_role cannot call elias_* functions'; end if;
 end $$;
@@ -81,9 +81,7 @@ do $$ declare h public.payment_holds; two public.payment_holds; begin
   perform public.elias_attach_reference(two.id, 'PAY-TWO', 'otp_sent');
 end $$;
 
--- A paid report whose amount or reference is not this hold's books nothing.
-select pg_temp.must_fail($q$select public.elias_settle('PAY-TWO', 'paid', null, 0.01)$q$, 'does not match');
-select pg_temp.must_fail($q$select public.elias_settle('PAY-TWO', 'paid', null, null, 'someone-else')$q$, 'does not match');
+-- A paid report whose amount or reference is not the hold's: elias_unbookable_paid.sql.
 
 -- Confirm reply and webhook both report paid: one booking, one payment.
 do $$ declare h public.payment_holds; h2 public.payment_holds; begin
@@ -125,7 +123,8 @@ do $$ declare h public.payment_holds; begin
   values ('e0000000-0000-0000-0000-000000000002', 'e1000000-0000-0000-0000-000000000002',
           (now() at time zone 'Asia/Hebron')::date, 3.20, 'PAY-DUP');
   h := public.elias_settle('PAY-DUP', 'paid');
-  if not h.needs_refund or h.purchase_id is not null then raise exception 'dup paid not flagged'; end if;
+  if not h.needs_refund or h.purchase_id is not null or h.refund_reason <> 'already_booked' then
+    raise exception 'dup paid not flagged: %', row_to_json(h); end if;
   if (select purchase_id from public.payments where payment_reference = 'PAY-DUP') is not null then
     raise exception 'dup payment linked to a booking'; end if;
 end $$;
