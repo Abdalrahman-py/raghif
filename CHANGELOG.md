@@ -19,6 +19,15 @@ Workflow rules this changelog lives by:
 
 ## [Unreleased]
 
+### Added — 2026-12-09 — Support can work the needs-refund list (#106)
+
+- Migration `20261209151000_admin_needs_refund`: `payment_holds.refunded_at`,
+  `admin_list_needs_refund()` (admin only, read-only: paid holds flagged needs
+  refund and not yet refunded, with reason, amount, bakery, payment reference
+  and the buyer's wallet phone) and `admin_mark_refunded(hold)` (admin only;
+  sets the time once, which drops the hold from the list). SQL suite
+  `tests/elias_needs_refund.sql`. The panel screens live in the admin repo.
+
 ### Changed — 2026-12-09 — SQL suites can run side by side
 
 - `tests/run.sh` takes `SQLTEST_NAME` for its throwaway container name.
