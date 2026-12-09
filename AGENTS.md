@@ -172,8 +172,9 @@ cover product intent.
 - Account deletion is self-serve: `delete_my_account()` deletes the auth user
   (profile, bookings, inbox, tokens cascade) and keeps `payments` detached
   (`user_id`/`purchase_id` set null) for legal retention. It refuses owners,
-  admins and buyers with a `waiting`/`notified` booking today or later;
-  support handles those. Nothing purges detached payments yet.
+  admins and buyers with a `waiting`/`notified` booking today or later
+  or a pending payment hold for today; support handles those. Holds survive
+  with no buyer; a later `paid` on one is flagged `account_deleted`. Nothing purges detached payments yet.
 
 ## Backend hardening (from the old review branch)
 

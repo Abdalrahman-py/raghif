@@ -19,6 +19,16 @@ Workflow rules this changelog lives by:
 
 ## [Unreleased]
 
+### Changed — 2026-12-09 — Account deletion never loses a payment (#103)
+
+- Payment holds survive account deletion with no buyer, keeping their copy
+  of the buyer's wallet phone. A later `paid` on such a hold records the
+  payment with no booking, `needs_refund` and `refund_reason`
+  `account_deleted`.
+- `delete_my_account` is refused only for a pending hold of today; an
+  earlier day's stuck hold no longer blocks deletion (support handles it).
+- New migration `20261209150000` and SQL suite `elias_account_deleted.sql`.
+
 ### Changed — 2026-12-09 — SQL suites can run side by side
 
 - `tests/run.sh` takes `SQLTEST_NAME` for its throwaway container name.
