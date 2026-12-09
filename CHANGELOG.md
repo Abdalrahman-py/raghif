@@ -19,6 +19,22 @@ Workflow rules this changelog lives by:
 
 ## [Unreleased]
 
+### Added — 2026-12-09 — Checkout respects the code deadline and attempts (#104)
+
+- Migration `20261209160000_elias_otp_deadline`: `payment_holds.expires_at`;
+  `elias_attach_reference` takes the code deadline (optional, a relink without
+  one keeps it); `elias_settle` releases a pending hold when Elias reports zero
+  code attempts left and the status is not `paid` or `processing` (beyond the
+  gateway guide, written in the migration header; a late paid still books).
+- `elias-pay`: stores the deadline on link; a code after it gets 410
+  `otp_expired` with no Elias call; a rate-limited confirm gets 429
+  `otp_not_submitted` with `retry_after` (distinct from
+  `payment_unconfirmed_retry`); settle passes the attempts left.
+- `elias-webhook` stores the deadline from Elias's record when it links a
+  timed-out create, and passes the attempts left to settle.
+- Shared Elias client exposes the `retry-after` header (seconds or HTTP date).
+- Deploy order: migration first, then redeploy `elias-webhook` and `elias-pay`.
+
 ### Added — 2026-12-09 — Support can work the needs-refund list (#106)
 
 - Migration `20261209151000_admin_needs_refund`: `payment_holds.refunded_at`,

@@ -7,13 +7,14 @@ import type { EliasReply } from "../_shared/elias.ts";
 
 const USER = "33333333-3333-3333-3333-333333333333";
 const STORE = "22222222-2222-2222-2222-222222222222";
+const NOW = Date.parse("2026-12-09T10:00:00Z");
 const auth = new Headers({ authorization: "Bearer good-jwt" });
 
 function hold(over: Partial<Hold> = {}): Hold {
   return {
     id: "h-1", store_id: STORE, amount: "3.20", status: "pending", payment_reference: null,
     elias_status: null, purchase_id: null, needs_refund: false, refund_reason: null,
-    provider_account_username: "wallet-a", mobile: "0591234567", ...over,
+    provider_account_username: "wallet-a", mobile: "0591234567", expires_at: null, ...over,
   };
 }
 
@@ -39,7 +40,8 @@ function harness(opts: {
         return current;
       }
       if (name === "elias_attach_reference") {
-        current = { ...current, payment_reference: args.p_reference as string, elias_status: args.p_status as string };
+        current = { ...current, payment_reference: args.p_reference as string, elias_status: args.p_status as string,
+                    expires_at: (args.p_expires_at as string | null) ?? current.expires_at };
       }
       if (name === "elias_release_unsent") current = { ...current, status: "released" };
       if (name === "elias_settle") {
@@ -50,6 +52,7 @@ function harness(opts: {
       }
       return current;
     },
+    now: () => NOW,
     elias: async (method, path, body, key) => {
       const c = { method, path, body, key };
       calls.push(c);
@@ -151,7 +154,8 @@ test("confirm uses the caller's own payment reference and books on paid", async 
   const settle = h.rpcs.find((r) => r.name === "elias_settle")!;
   assert.deepEqual(settle.args, {
     p_reference: "PAY-1", p_status: "paid", p_provider_transaction_id: "JP-9",
-    p_amount: 3.2, p_external_reference: "h-1", p_provider_account_username: "wallet-a", p_merchant_commission: 0.19,
+    p_amount: 3.2, p_external_reference: "h-1", p_provider_account_username: "wallet-a",
+    p_otp_attempts_remaining: null, p_merchant_commission: 0.19,
   });
   assert.equal(out.body.needs_refund, false);
   assert.equal(out.body.refund_reason, null);
@@ -248,4 +252,49 @@ test("the create sends the hold's wallet and phone copy, even if the account cha
   await handle(auth, { action: "start", store_id: STORE }, h.deps);
   assert.equal(h.calls[0].body!.provider_account_username, "wallet-at-hold");
   assert.equal(h.calls[0].body!.mobile, "0591234567");
+});
+
+test("linking the reference stores Elias's code deadline", async () => {
+  const h = harness({ elias: () => ({ ...created, body: { ...created.body, expires_at: "2026-12-09T10:05:00Z" } }) });
+  const out = await handle(auth, { action: "start", store_id: STORE }, h.deps);
+  assert.equal(h.rpcs.find((r) => r.name === "elias_attach_reference")!.args.p_expires_at, "2026-12-09T10:05:00Z");
+  assert.equal(out.body.expires_at, "2026-12-09T10:05:00Z");
+});
+
+test("a code after its deadline is refused with otp_expired and never sent to Elias", async () => {
+  const h = harness({ latest: hold({ payment_reference: "PAY-1", expires_at: "2026-12-09T09:59:59Z" }) });
+  assert.deepEqual(await handle(auth, { action: "confirm", otp: "12345" }, h.deps), {
+    status: 410, body: { error: "otp_expired" },
+  });
+  assert.equal(h.calls.length + h.rpcs.length, 0);
+});
+
+test("a code before its deadline is sent", async () => {
+  const h = harness({
+    latest: hold({ payment_reference: "PAY-1", expires_at: "2026-12-09T10:00:30Z" }),
+    elias: () => ({ http: 200, body: { status: "otp_sent", otp_attempts_remaining: 2 } }),
+  });
+  assert.equal((await handle(auth, { action: "confirm", otp: "12345" }, h.deps)).status, 200);
+  assert.equal(h.calls[0].path, "/api/v2/payments/PAY-1/confirm");
+});
+
+test("a rate-limited confirm (429) returns otp_not_submitted with retry_after, not payment_unconfirmed_retry", async () => {
+  const h = harness({
+    latest: hold({ payment_reference: "PAY-1" }),
+    elias: () => ({ http: 429, body: { error_code: "rate_limited" }, retryAfter: 12 }),
+  });
+  assert.deepEqual(await handle(auth, { action: "confirm", otp: "12345" }, h.deps), {
+    status: 429, body: { error: "otp_not_submitted", retry_after: 12 },
+  });
+  assert.equal(h.calls.length, 1); // no re-read, no settle: the code was never checked
+  assert.equal(h.rpcs.length, 0);
+});
+
+test("settle passes the attempts left, so zero attempts can release the hold", async () => {
+  const h = harness({
+    latest: hold({ payment_reference: "PAY-1" }),
+    elias: () => ({ http: 200, body: { status: "otp_sent", otp_attempts_remaining: 0 } }),
+  });
+  await handle(auth, { action: "confirm", otp: "11111" }, h.deps);
+  assert.equal(h.rpcs.find((r) => r.name === "elias_settle")!.args.p_otp_attempts_remaining, 0);
 });

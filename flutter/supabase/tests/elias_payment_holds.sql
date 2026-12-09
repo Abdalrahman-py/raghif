@@ -19,7 +19,7 @@ begin
      or has_function_privilege('authenticated', 'public.elias_settle(text, text, text, numeric, text, text, int, numeric)', 'execute')
      or has_function_privilege('anon', 'public.elias_settle(text, text, text, numeric, text, text, int, numeric)', 'execute')
      or has_function_privilege('authenticated', 'public.elias_release_unsent(uuid)', 'execute')
-     or has_function_privilege('authenticated', 'public.elias_attach_reference(uuid, text, text)', 'execute') then
+     or has_function_privilege('authenticated', 'public.elias_attach_reference(uuid, text, text, timestamptz)', 'execute') then
     raise exception 'clients can call elias_* functions'; end if;
   if public.elias_charge_amount(3.00) <> 3.20 then
     raise exception 'charge for 3.00 is %, want 3.20', public.elias_charge_amount(3.00); end if;

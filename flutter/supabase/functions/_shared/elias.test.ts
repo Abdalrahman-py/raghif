@@ -108,3 +108,13 @@ test("walletReady reads the merchant reply", () => {
   assert.equal(walletReady({}, "bakery_1"), "wallet_not_listed");
   assert.equal(walletReady(null, "bakery_1"), "wallet_not_listed");
 });
+
+test("eliasCall exposes retry-after in seconds (number or HTTP date), null when absent", async () => {
+  const cfg = { baseUrl: "https://proxy.test", apiKey: "K", apiSecret: SECRET, proxyToken: "T" };
+  const reply = (h?: string) => async () => new Response("{}", { status: 429, headers: h ? { "retry-after": h } : {} });
+  const now = () => 1796466000_000;
+  assert.equal((await eliasCall(cfg, reply("7"), "GET", "/api/v2/x", undefined, undefined, now)).retryAfter, 7);
+  const date = new Date(1796466030_000).toUTCString();
+  assert.equal((await eliasCall(cfg, reply(date), "GET", "/api/v2/x", undefined, undefined, now)).retryAfter, 30);
+  assert.equal((await eliasCall(cfg, reply(), "GET", "/api/v2/x", undefined, undefined, now)).retryAfter, null);
+});

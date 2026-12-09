@@ -20,8 +20,8 @@ export interface Deps {
   elias(method: "GET", path: string): Promise<EliasReply>;
   /** elias_settle; resolves false when no hold has this reference. */
   settle(reference: string, payment: EliasPayment): Promise<boolean>;
-  /** elias_attach_reference: link a reference to a hold whose create timed out. */
-  attach(holdId: string, reference: string, status: string): Promise<boolean>;
+  /** elias_attach_reference: link a reference (and its code deadline) to a hold whose create timed out. */
+  attach(holdId: string, reference: string, status: string, expiresAt: string | null): Promise<boolean>;
   now?: () => number;
 }
 
@@ -53,9 +53,9 @@ export async function handleWebhook(
   if (await deps.settle(ref, r.body)) return 200;
   // Unknown reference: our create may have timed out before we stored it. The
   // external_reference we sent is the hold id; take it from Elias's own record
-  // (not the webhook body), link it, then settle.
+  // (not the webhook body) with its code deadline, link it, then settle.
   const holdId = r.body.external_reference;
-  if (typeof holdId === "string" && UUID.test(holdId) && await deps.attach(holdId, ref, r.body.status)) {
+  if (typeof holdId === "string" && UUID.test(holdId) && await deps.attach(holdId, ref, r.body.status, r.body.expires_at ?? null)) {
     await deps.settle(ref, r.body);
   }
   return 200;

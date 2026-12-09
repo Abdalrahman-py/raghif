@@ -34,8 +34,8 @@ function deps(reply: EliasReply, known = new Set(["PAY-1"])) {
         settled.push([ref, p.status]);
         return true;
       },
-      attach: async (hold: string, ref: string, st: string) => {
-        attached.push([hold, ref, st]);
+      attach: async (hold: string, ref: string, st: string, expiresAt: string | null) => {
+        attached.push([hold, ref, st, expiresAt]);
         known.add(ref);
         return true;
       },
@@ -80,9 +80,10 @@ test("Elias unreachable on the re-read: 503 so their worker retries", async () =
 test("unknown reference from a timed-out create is linked via Elias's external_reference", async () => {
   const HOLD = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
   const { raw, headers } = signed({ event: "payment.paid", payment_reference: "PAY-LOST", external_reference: "forged" });
-  const t = deps({ http: 200, body: { status: "paid", external_reference: HOLD, amount: "3.20" } }, new Set());
+  const t = deps({ http: 200, body: { status: "paid", external_reference: HOLD, amount: "3.20", expires_at: "2026-12-09T10:05:00Z" } }, new Set());
   assert.equal(await handleWebhook(raw, headers, t.d), 200);
-  assert.deepEqual(t.attached, [[HOLD, "PAY-LOST", "paid"]]); // from Elias's record, not the body
+  // Hold id and code deadline come from Elias's record, not the body.
+  assert.deepEqual(t.attached, [[HOLD, "PAY-LOST", "paid", "2026-12-09T10:05:00Z"]]);
   assert.deepEqual(t.settled, [["PAY-LOST", "paid"]]);
 });
 

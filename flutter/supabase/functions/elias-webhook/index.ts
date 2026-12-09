@@ -37,16 +37,18 @@ Deno.serve(async (req: Request) => {
         p_amount: p.amount != null ? Number(p.amount) : null,
         p_external_reference: p.external_reference ?? null,
         p_provider_account_username: p.provider_account_username ?? null,
+        p_otp_attempts_remaining: p.otp_attempts_remaining ?? null,
         p_merchant_commission: p.merchant_commission_amount != null ? Number(p.merchant_commission_amount) : null,
       });
       if (error && !error.message.includes("unknown payment_reference")) throw new Error(error.message);
       return !error;
     },
-    attach: async (holdId, reference, st) => {
+    attach: async (holdId, reference, st, expiresAt) => {
       const { error } = await admin.rpc("elias_attach_reference", {
         p_hold_id: holdId,
         p_reference: reference,
         p_status: st,
+        p_expires_at: expiresAt,
       });
       return !error;
     },
