@@ -19,6 +19,25 @@ Workflow rules this changelog lives by:
 
 ## [Unreleased]
 
+### Added — 2026-12-05 — Jawwal Pay backend through ELIAS PRO (not live)
+
+- `payment_holds` holds a bag while the buyer pays. A booking is created only
+  when Elias reports the payment `paid`. With one bag left, the second buyer
+  is told it is sold out before any SMS is sent.
+- Holds are released only when Elias reports a final unpaid status. A late
+  `paid` still gets its booking. The confirm reply and the webhook can both
+  report `paid` without booking twice.
+- The amount charged is the bag price grossed up for the ~6% fee, read on the
+  server.
+- New edge functions `elias-pay` (start, confirm, status) and `elias-webhook`.
+  They call Elias through the fixed-IP proxy that Elias allowlists.
+- The owner's allocation and the admin bakery edit now count open holds, so
+  saving either cannot put held bags back on sale.
+- A buyer cannot delete their account while a payment is open.
+- A `paid` report is booked only if its amount and reference match the hold.
+- Migration and both functions are live since 2026-12-08. Booking stays
+  closed: the app has no checkout screen yet.
+
 ### Changed — 2026-12-01 — Play listing matches the app
 
 - Play screenshots and feature graphic regenerated after the Material 3 colour
