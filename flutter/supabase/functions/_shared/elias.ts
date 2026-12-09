@@ -30,6 +30,7 @@ export interface EliasPayment {
   provider_transaction_id?: string | null;
   amount?: string | number;
   external_reference?: string | null;
+  merchant_commission_amount?: string | number | null;
   error_code?: string;
   message?: string;
 }

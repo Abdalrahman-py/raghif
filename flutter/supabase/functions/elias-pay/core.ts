@@ -28,6 +28,7 @@ export interface Hold {
   elias_status: string | null;
   purchase_id: string | null;
   needs_refund: boolean;
+  refund_reason: string | null;
 }
 
 export interface Deps {
@@ -65,7 +66,6 @@ const DB_ERRORS: [string, number, string][] = [
   ["account disabled", 403, "account_disabled"],
   // Two starts at two bakeries at the same moment: the partial unique index wins.
   ["payment_holds_one_pending_per_day", 409, "payment_in_progress"],
-  ["does not match hold", 502, "payment_mismatch"],
 ];
 
 function dbError(e: unknown): Reply {
@@ -84,6 +84,7 @@ function view(hold: Hold, p: EliasPayment = {}): Reply {
       booking: hold.status, // pending | paid | released
       purchase_id: hold.purchase_id,
       needs_refund: hold.needs_refund,
+      refund_reason: hold.refund_reason,
       payment_status: p.status ?? hold.elias_status,
       next_action: p.next_action ?? null,
       otp_attempts_remaining: p.otp_attempts_remaining ?? null,
@@ -105,6 +106,7 @@ async function settle(deps: Deps, hold: Hold, p: EliasPayment): Promise<Reply> {
       p_provider_transaction_id: p.provider_transaction_id ?? null,
       p_amount: p.amount != null ? Number(p.amount) : null,
       p_external_reference: p.external_reference ?? null,
+      p_merchant_commission: p.merchant_commission_amount != null ? Number(p.merchant_commission_amount) : null,
     });
     return view(settled, p);
   } catch (e) {

@@ -12,7 +12,7 @@ const auth = new Headers({ authorization: "Bearer good-jwt" });
 function hold(over: Partial<Hold> = {}): Hold {
   return {
     id: "h-1", store_id: STORE, amount: "3.20", status: "pending", payment_reference: null,
-    elias_status: null, purchase_id: null, needs_refund: false, ...over,
+    elias_status: null, purchase_id: null, needs_refund: false, refund_reason: null, ...over,
   };
 }
 
@@ -138,7 +138,7 @@ test("start on a hold that already has a payment re-reads it instead of creating
 test("confirm uses the caller's own payment reference and books on paid", async () => {
   const h = harness({
     latest: hold({ payment_reference: "PAY-1" }),
-    elias: () => ({ http: 200, body: { status: "paid", provider_transaction_id: "JP-9", amount: "3.20", external_reference: "h-1" } }),
+    elias: () => ({ http: 200, body: { status: "paid", provider_transaction_id: "JP-9", amount: "3.20", external_reference: "h-1", merchant_commission_amount: "0.19" } }),
   });
   const out = await handle(auth, { action: "confirm", otp: "12345", payment_reference: "SOMEONE-ELSE" }, h.deps);
   assert.equal(out.status, 200);
@@ -149,8 +149,10 @@ test("confirm uses the caller's own payment reference and books on paid", async 
   const settle = h.rpcs.find((r) => r.name === "elias_settle")!;
   assert.deepEqual(settle.args, {
     p_reference: "PAY-1", p_status: "paid", p_provider_transaction_id: "JP-9",
-    p_amount: 3.2, p_external_reference: "h-1",
+    p_amount: 3.2, p_external_reference: "h-1", p_merchant_commission: 0.19,
   });
+  assert.equal(out.body.needs_refund, false);
+  assert.equal(out.body.refund_reason, null);
 });
 
 test("a wrong code (200, still otp_sent) keeps the hold and shows attempts left", async () => {
@@ -206,4 +208,23 @@ test("two simultaneous starts at two bakeries: the loser gets payment_in_progres
   assert.deepEqual(await handle(auth, { action: "start", store_id: STORE }, h.deps), {
     status: 409, body: { error: "payment_in_progress" },
   });
+});
+
+test("a paid that could not book is reported with its refund reason, not as an error", async () => {
+  const h = harness({
+    latest: hold({ payment_reference: "PAY-1" }),
+    elias: () => ({ http: 200, body: { status: "paid", amount: "0.01", external_reference: "h-1" } }),
+  });
+  // The DB records the payment and flags it; the reply passes that through.
+  h.deps.rpc = async (name, args) => {
+    h.rpcs.push({ name, args });
+    return hold({ payment_reference: "PAY-1", status: "paid", needs_refund: true, refund_reason: "amount_mismatch" });
+  };
+  const out = await handle(auth, { action: "confirm", otp: "12345" }, h.deps);
+  assert.equal(out.status, 200);
+  assert.equal(out.body.booking, "paid");
+  assert.equal(out.body.purchase_id, null);
+  assert.equal(out.body.needs_refund, true);
+  assert.equal(out.body.refund_reason, "amount_mismatch");
+  assert.equal(h.rpcs.find((r) => r.name === "elias_settle")!.args.p_merchant_commission, null);
 });

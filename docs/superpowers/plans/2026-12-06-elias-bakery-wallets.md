@@ -1,7 +1,9 @@
 # Elias per-bakery wallets and hold lifecycle: implementation plan
 
-Status: agreed in a grilling session on 2026-12-06. Not implemented yet.
-Branch: `feat/elias-jawwal-pay` (work is uncommitted; booking stays closed).
+Status: agreed in a grilling session on 2026-12-06. Tracked as #99 (tickets
+#100–#106). #100 done in `20261209120000_elias_record_unbookable_paid`.
+`20261205120000` went live on 2026-12-08 (PR #107), so every step below goes
+in a **new** migration, never an edit of `20261205120000`. Booking stays closed.
 Vocabulary: see `GLOSSARY.md` (Hold, Booking, Released hold, Abandoned hold,
 Bakery wallet, Needs refund).
 
@@ -63,13 +65,13 @@ Bakery wallet, Needs refund).
     a `paid` on a hold with no user records the payment, `needs_refund`,
     reason `account_deleted`. Deletion is blocked only by today's `pending`
     holds (including `processing`). Older stuck holds go to support.
-16. The migration `20261205120000` is edited in place (not live, not
-    committed). New `elias_settle` parameters all have defaults; the deployed
+16. `20261205120000` is live (2026-12-08), so each ticket adds its own new
+    migration. New `elias_settle` parameters all have defaults; the deployed
     `elias-webhook` is redeployed in the same release as the migration.
 
 ## Steps, in order
 
-### 1. Migration: `flutter/supabase/migrations/20261205120000_elias_payment_holds.sql`
+### 1. Migrations: new files after `20261205120000_elias_payment_holds.sql` (live; do not edit)
 
 - `payment_holds`:
   - `user_id` nullable, `on delete set null`;
