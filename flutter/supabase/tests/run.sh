@@ -37,6 +37,7 @@ psql < elias_bakery_wallet.sql
 psql < elias_account_deleted.sql
 psql < elias_needs_refund.sql
 psql < elias_otp_deadline.sql
+psql < elias_abandoned_holds.sql
 psql < booking_closed.sql
 psql < postpone_disabled.sql
 echo "SQL tests passed"

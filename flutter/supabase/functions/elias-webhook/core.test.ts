@@ -21,14 +21,23 @@ function deps(reply: EliasReply, known = new Set(["PAY-1"])) {
   const settled: unknown[][] = [];
   const attached: unknown[][] = [];
   const gets: string[] = [];
+  /** For each sweep, how many settles had already run. */
+  const sweeps: number[] = [];
+  const failSweep = { on: false };
   return {
     settled,
     attached,
     gets,
+    sweeps,
+    failSweep,
     d: {
       secret: SECRET,
       now: () => NOW * 1000,
       elias: async (_m: "GET", path: string) => { gets.push(path); return reply; },
+      sweep: async () => {
+        sweeps.push(settled.length);
+        if (failSweep.on) throw new Error("connection reset");
+      },
       settle: async (ref: string, p: EliasPayment) => {
         if (!known.has(ref)) return false;
         settled.push([ref, p.status]);
@@ -101,4 +110,15 @@ test("unknown reference with no usable external_reference is acknowledged, nothi
   const t = deps({ http: 200, body: { status: "paid", external_reference: "INV-1001" } }, new Set());
   assert.equal(await handleWebhook(raw, headers, t.d), 200);
   assert.equal(t.attached.length + t.settled.length, 0);
+});
+
+test("the sweep runs before the settle, and its error never blocks it", async () => {
+  const { raw, headers } = signed({ event: "payment.paid", payment_reference: "PAY-1" });
+  const t = deps({ http: 200, body: { status: "paid" } });
+  assert.equal(await handleWebhook(raw, headers, t.d), 200);
+  assert.deepEqual(t.sweeps, [0]);
+  const f = deps({ http: 200, body: { status: "paid" } });
+  f.failSweep.on = true;
+  assert.equal(await handleWebhook(raw, headers, f.d), 200);
+  assert.deepEqual(f.settled, [["PAY-1", "paid"]]);
 });
