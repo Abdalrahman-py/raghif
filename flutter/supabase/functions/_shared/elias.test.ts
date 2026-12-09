@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash, createHmac } from "node:crypto";
-import { eliasCall, phpJson, signRequest, verifyWebhook, walletMobile } from "./elias.ts";
+import { eliasCall, phpJson, signRequest, verifyWebhook, walletMobile, walletReady } from "./elias.ts";
 
 const SECRET = "test_secret_not_real";
 
@@ -91,4 +91,20 @@ test("verifyWebhook rejects bad signature, stale timestamp, missing headers", as
   assert.equal(await verifyWebhook(raw, ts, null, SECRET, () => NOW * 1000), false);
   assert.equal(await verifyWebhook("not json", ts, good, SECRET, () => NOW * 1000), false);
   assert.equal(await verifyWebhook(raw, ts, good, "other_secret", () => NOW * 1000), false);
+});
+
+test("walletReady reads the merchant reply", () => {
+  const reply = (acc: Record<string, unknown> = {}, prov: Record<string, unknown> = {}) => ({
+    success: true,
+    providers: [{ provider: "jawwal_pay", can_accept_payments: true, ...prov }],
+    provider_accounts: [{ provider: "jawwal_pay", provider_account_username: "bakery_1", status: "active", can_accept_payments: true, ...acc }],
+  });
+  assert.equal(walletReady(reply(), "bakery_1"), null);
+  assert.equal(walletReady(reply(), "bakery_2"), "wallet_not_listed");
+  assert.equal(walletReady(reply({ provider: "other" }), "bakery_1"), "wallet_not_listed");
+  assert.equal(walletReady(reply({ status: "inactive" }), "bakery_1"), "wallet_inactive");
+  assert.equal(walletReady(reply({ can_accept_payments: false }), "bakery_1"), "wallet_cannot_accept");
+  assert.equal(walletReady(reply({}, { can_accept_payments: false }), "bakery_1"), "provider_unavailable");
+  assert.equal(walletReady({}, "bakery_1"), "wallet_not_listed");
+  assert.equal(walletReady(null, "bakery_1"), "wallet_not_listed");
 });

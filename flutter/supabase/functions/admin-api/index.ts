@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { eliasCall, type EliasConfig } from "../_shared/elias.ts";
 import { type Deps, handle } from "./core.ts";
 
 // Admin panel back end for the actions that need the service key: creating a
@@ -17,6 +18,14 @@ const noSession = { autoRefreshToken: false, persistSession: false };
 
 const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: noSession });
 
+// Same project-wide secrets as elias-pay (set-store-wallet reads the merchant status).
+const elias: EliasConfig = {
+  baseUrl: Deno.env.get("ELIAS_BASE_URL") ?? "",
+  apiKey: Deno.env.get("ELIAS_API_KEY") ?? "",
+  apiSecret: Deno.env.get("ELIAS_API_SECRET") ?? "",
+  proxyToken: Deno.env.get("ELIAS_PROXY_TOKEN") ?? "",
+};
+
 const deps: Deps = {
   // deno-lint-ignore no-explicit-any
   admin: admin as any,
@@ -26,6 +35,11 @@ const deps: Deps = {
       auth: noSession,
       global: { headers: { Authorization: `Bearer ${jwt}` } },
     }) as any,
+  userId: async (jwt) => {
+    const { data, error } = await admin.auth.getUser(jwt);
+    return error ? null : data.user?.id ?? null;
+  },
+  elias: (method, path) => eliasCall(elias, fetch, method, path),
   randomInt: (max) => {
     // Rejection sampling so every value is equally likely.
     const limit = 256 - (256 % max);

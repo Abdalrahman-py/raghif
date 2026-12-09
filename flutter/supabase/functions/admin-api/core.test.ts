@@ -5,6 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { generatePin, GOVERNORATES, handle, isWeakPin, syntheticEmail } from "./core.ts";
 import type { Deps, RpcResult } from "./core.ts";
+import type { EliasReply } from "../_shared/elias.ts";
 
 const OWNER = "11111111-1111-1111-1111-111111111111";
 const STORE = "22222222-2222-2222-2222-222222222222";
@@ -18,7 +19,9 @@ function harness(opts: {
   rpc?: Record<string, (args?: Record<string, unknown>) => RpcResult>;
   createUserError?: boolean;
   seq?: number[];
+  merchant?: EliasReply;
 } = {}) {
+  const eliasGets: string[] = [];
   const calls: Call[] = [];
   const deleted: string[] = [];
   const created: unknown[] = [];
@@ -59,13 +62,18 @@ function harness(opts: {
       },
     },
     asUser: () => ({ rpc: answer("me") }),
+    userId: async (jwt) => (jwt === "tok" ? USER : null),
+    elias: async (_m, path) => {
+      eliasGets.push(path);
+      return opts.merchant ?? { http: 0, body: {} };
+    },
     // Deterministic digits: 7,3,1,9, then repeats (a fine PIN: 7319).
     randomInt: (max) => {
       const seq = opts.seq ?? [7, 3, 1, 9];
       return seq[i++ % seq.length] % max;
     },
   };
-  return { deps, calls, deleted, created };
+  return { deps, calls, deleted, created, eliasGets };
 }
 
 const authed = { get: (n: string) => (n === "authorization" ? "Bearer tok" : null) };
@@ -262,4 +270,73 @@ test("set-account-status: a refusal from the database becomes 400", async () => 
   const r = await handle(authed, { action: "set-account-status", userId: USER, status: "disabled" }, h.deps);
   assert.equal(r.status, 400);
   assert.equal(h.calls.some((c) => c.name === "admin_revoke_sessions"), false);
+});
+
+// ------------------------------------------------------------ set-store-wallet --
+
+const merchant = (acc: Record<string, unknown> = {}, prov: Record<string, unknown> = {}): EliasReply => ({
+  http: 200,
+  body: {
+    success: true,
+    providers: [{ provider: "jawwal_pay", can_accept_payments: true, ...prov }],
+    provider_accounts: [{ provider: "jawwal_pay", provider_account_username: "bakery_1", status: "active", can_accept_payments: true, ...acc }],
+  } as EliasReply["body"],
+});
+const setWallet = (username: string) => ({ action: "set-store-wallet", storeId: STORE, username });
+
+test("set-store-wallet: not an admin gets 403 before any Elias call", async () => {
+  const h = harness({ isAdmin: false, merchant: merchant() });
+  const out = await handle(authed, setWallet("bakery_1"), h.deps);
+  assert.equal(out.status, 403);
+  assert.equal(h.eliasGets.length, 0);
+});
+
+test("set-store-wallet: a ready wallet is saved with the caller's id", async () => {
+  const h = harness({
+    merchant: merchant(),
+    rpc: { admin_set_store_wallet: (a) => ({ data: { store_id: a!.p_store, provider_account_username: a!.p_username }, error: null }) },
+  });
+  const out = await handle(authed, setWallet(" bakery_1 "), h.deps);
+  assert.equal(out.status, 200);
+  assert.deepEqual(h.eliasGets, ["/api/v2/merchant"]);
+  const save = h.calls.find((c) => c.name === "admin_set_store_wallet")!;
+  assert.equal(save.who, "admin");
+  assert.deepEqual(save.args, { p_admin: USER, p_store: STORE, p_username: "bakery_1" });
+});
+
+test("set-store-wallet: missing, inactive, cannot accept or provider down: 422, nothing saved", async () => {
+  const cases: [EliasReply, string][] = [
+    [merchant({ provider_account_username: "someone_else" }), "wallet_not_listed"],
+    [merchant({ status: "inactive" }), "wallet_inactive"],
+    [merchant({ can_accept_payments: false }), "wallet_cannot_accept"],
+    [merchant({}, { can_accept_payments: false }), "provider_unavailable"],
+  ];
+  for (const [reply, error] of cases) {
+    const h = harness({ merchant: reply });
+    assert.deepEqual(await handle(authed, setWallet("bakery_1"), h.deps), { status: 422, body: { error } });
+    assert.ok(!h.calls.some((c) => c.name === "admin_set_store_wallet"), error);
+  }
+});
+
+test("set-store-wallet: Elias unreachable or refusing: 503, nothing saved", async () => {
+  for (const reply of [{ http: 0, body: {} }, { http: 401, body: {} }, { http: 502, body: {} }]) {
+    const h = harness({ merchant: reply });
+    assert.deepEqual(await handle(authed, setWallet("bakery_1"), h.deps), { status: 503, body: { error: "elias unavailable" } });
+    assert.ok(!h.calls.some((c) => c.name === "admin_set_store_wallet"));
+  }
+});
+
+test("set-store-wallet: empty username clears without asking Elias", async () => {
+  const h = harness();
+  const out = await handle(authed, setWallet(""), h.deps);
+  assert.deepEqual(out, { status: 200, body: { ok: true, wallet: null } });
+  assert.equal(h.eliasGets.length, 0);
+  assert.equal(h.calls.find((c) => c.name === "admin_set_store_wallet")!.args!.p_username, null);
+});
+
+test("set-store-wallet: bad store id is 400, unknown store is 404", async () => {
+  const bad = harness({ merchant: merchant() });
+  assert.equal((await handle(authed, { action: "set-store-wallet", storeId: "x", username: "bakery_1" }, bad.deps)).status, 400);
+  const missing = harness({ merchant: merchant(), rpc: { admin_set_store_wallet: () => ({ data: null, error: { message: "store not found" } }) } });
+  assert.equal((await handle(authed, setWallet("bakery_1"), missing.deps)).status, 404);
 });

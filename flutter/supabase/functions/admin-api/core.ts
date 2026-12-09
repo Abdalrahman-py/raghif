@@ -10,8 +10,13 @@
 // editing a bakery, verification, announcements) the panel calls straight on
 // the admin_* RPCs, which guard themselves.
 //
+// Linking a bakery wallet needs the Elias API keys, which also stay server-side:
+// set-store-wallet checks the wallet with Elias before saving it.
+//
 // PINs are generated here and returned once in the response. They are never
 // logged and never stored in plain text (only the bcrypt hash, in Postgres).
+
+import { type EliasReply, walletReady } from "../_shared/elias.ts";
 
 export interface RpcResult {
   data: unknown;
@@ -45,6 +50,10 @@ export interface Deps {
   asUser: (jwt: string) => Rpc;
   /** Uniform random integer in [0, max). */
   randomInt: (max: number) => number;
+  /** Supabase user id for the caller's JWT, or null. */
+  userId: (jwt: string) => Promise<string | null>;
+  /** Signed ELIAS PRO call through the fixed-IP proxy. */
+  elias: (method: "GET", path: string) => Promise<EliasReply>;
 }
 
 export interface Reply {
@@ -115,6 +124,8 @@ export async function handle(
         return await setStoreStatus(body, me, deps);
       case "set-account-status":
         return await setAccountStatus(body, me, deps);
+      case "set-store-wallet":
+        return await setStoreWallet(body, jwt, deps);
       default:
         return fail(400, "unknown action");
     }
@@ -277,4 +288,38 @@ async function setAccountStatus(
     sessionsRevoked = Number(r.data ?? 0);
   }
   return { status: 200, body: { ok: true, profile: res.data, sessionsRevoked } };
+}
+
+async function setStoreWallet(
+  // deno-lint-ignore no-explicit-any
+  b: any,
+  jwt: string,
+  deps: Deps,
+): Promise<Reply> {
+  const storeId = text(b.storeId);
+  const username = text(b.username); // empty clears the wallet: the bakery stops selling
+  if (!UUID.test(storeId)) return fail(400, "invalid storeId");
+  if (username.length > 100) return fail(400, "invalid username");
+
+  if (username) {
+    const r = await deps.elias("GET", "/api/v2/merchant");
+    // Unreachable, rate-limited or refusing our key/IP: nothing is saved, retry later.
+    if (r.http !== 200) return fail(503, "elias unavailable");
+    const why = walletReady(r.body, username);
+    if (why) return fail(422, why);
+  }
+
+  const adminId = await deps.userId(jwt);
+  if (!adminId) return fail(401, "invalid token");
+  const res = await deps.admin.rpc("admin_set_store_wallet", {
+    p_admin: adminId,
+    p_store: storeId,
+    p_username: username || null,
+  });
+  if (res.error) {
+    if (/store not found/.test(res.error.message)) return fail(404, "store not found");
+    if (/not authorized/.test(res.error.message)) return fail(403, "not authorized");
+    throw new Error(res.error.message);
+  }
+  return { status: 200, body: { ok: true, wallet: username ? res.data : null } };
 }

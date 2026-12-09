@@ -19,6 +19,18 @@ Workflow rules this changelog lives by:
 
 ## [Unreleased]
 
+### Added — 2026-12-09 — Admins link a bakery wallet, checked with Elias (#101)
+
+- `admin-api` action `set-store-wallet {storeId, username}`. It saves the
+  wallet only when Elias's merchant status lists it for Jawwal Pay, `active`
+  and able to accept payments, and the Jawwal Pay provider can accept
+  payments. Otherwise 422 with the reason; Elias unreachable gives 503.
+  Nothing is saved in either case. An empty username clears the wallet.
+- New service-role-only `admin_set_store_wallet`, which also checks the
+  caller is an admin. Clients cannot call it.
+- New migration `20261209140000`. The admin panel screen (separate repo) is
+  not part of this.
+
 ### Added — 2026-12-09 — Payments go to the bakery's own wallet (#102)
 
 - New `store_payment_accounts`: one Jawwal Pay wallet per bakery, readable

@@ -73,6 +73,26 @@ export function walletMobile(phone: unknown): string | null {
   return typeof phone === "string" && /^05[69][0-9]{7}$/.test(phone) ? phone : null;
 }
 
+/**
+ * Reads a GET /api/v2/merchant reply: is `username` a Jawwal Pay wallet that
+ * can take payments now? Returns null when ready, else why not.
+ */
+export function walletReady(
+  merchant: unknown,
+  username: string,
+): null | "wallet_not_listed" | "wallet_inactive" | "wallet_cannot_accept" | "provider_unavailable" {
+  // deno-lint-ignore no-explicit-any
+  const m = (merchant ?? {}) as any;
+  const accounts: any[] = Array.isArray(m.provider_accounts) ? m.provider_accounts : [];
+  const providers: any[] = Array.isArray(m.providers) ? m.providers : [];
+  const acc = accounts.find((a) => a?.provider === "jawwal_pay" && a?.provider_account_username === username);
+  if (!acc) return "wallet_not_listed";
+  if (acc.status !== "active") return "wallet_inactive";
+  if (acc.can_accept_payments !== true) return "wallet_cannot_accept";
+  if (providers.find((p) => p?.provider === "jawwal_pay")?.can_accept_payments !== true) return "provider_unavailable";
+  return null;
+}
+
 /** Statuses after which a payment can never become paid (per the v2 guide). */
 export const FINAL_UNPAID = new Set(["failed", "expired", "cancelled"]);
 

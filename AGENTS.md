@@ -128,14 +128,16 @@ cover product intent.
     booked even if that oversells by one. A `paid` that cannot book is still
     recorded in `payments` (no booking), its hold flagged `needs_refund` with a
     `refund_reason`, and a pending hold's bag goes back on sale (manual refund;
-    `20261209120000`, not live yet). `20261205120000` is live: put every
+    `20261209120000`). `20261205120000` is live: put every
     further Elias change in a new migration. Deploy order: apply the migration
     first, then redeploy `elias-webhook` and `elias-pay`; new functions pass
     `p_merchant_commission`, which the live `elias_settle` does not accept.
     (Both live since 2026-12-09.)
   - Bakery wallets (`20261209130000`): `store_payment_accounts` (service role
     only) holds each bakery's Elias `provider_account_username`. No wallet, no
-    sale (`bakery_not_ready`). The hold copies wallet and phone; a `paid` into
+    sale (`bakery_not_ready`). Set only through `admin-api` `set-store-wallet`
+    (checks `GET /api/v2/merchant` first) and `admin_set_store_wallet`
+    (`20261209140000`); never through `admin_update_store`. The hold copies wallet and phone; a `paid` into
     another wallet or naming none is `wallet_mismatch` (refund). Before a real
     bakery sells, confirm in the 1.00 ILS test that Elias's confirm/status reply
     carries `provider_account_username`; if it does not, every paid is flagged.

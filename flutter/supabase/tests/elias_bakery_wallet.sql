@@ -87,4 +87,28 @@ end $$;
 -- Clearing the wallet stops new sales.
 delete from public.store_payment_accounts where store_id = 'e3000000-0000-0000-0000-000000000001';
 select pg_temp.must_fail($q$select public.elias_hold_bag('e3100000-0000-0000-0000-000000000003','e3000000-0000-0000-0000-000000000001')$q$, 'bakery has no wallet');
+
+-- The setter (20261209140000): service role only, and the passed caller must be an admin.
+do $$ begin
+  if has_function_privilege('authenticated', 'public.admin_set_store_wallet(uuid, uuid, text)', 'execute')
+     or has_function_privilege('anon', 'public.admin_set_store_wallet(uuid, uuid, text)', 'execute') then
+    raise exception 'clients can call admin_set_store_wallet'; end if;
+  if not has_function_privilege('service_role', 'public.admin_set_store_wallet(uuid, uuid, text)', 'execute') then
+    raise exception 'service_role cannot call admin_set_store_wallet'; end if;
+end $$;
+select pg_temp.must_fail($q$select public.admin_set_store_wallet('e3100000-0000-0000-0000-000000000002','e3000000-0000-0000-0000-000000000001','w')$q$, 'not authorized');
+select pg_temp.must_fail($q$select public.admin_set_store_wallet(null,'e3000000-0000-0000-0000-000000000001','w')$q$, 'not authorized');
+insert into public.admins(user_id) values ('e3100000-0000-0000-0000-000000000001');
+select pg_temp.must_fail($q$select public.admin_set_store_wallet('e3100000-0000-0000-0000-000000000001','e3000000-0000-0000-0000-0000000000ff','w')$q$, 'store not found');
+do $$ declare r public.store_payment_accounts; begin
+  r := public.admin_set_store_wallet('e3100000-0000-0000-0000-000000000001', 'e3000000-0000-0000-0000-000000000001', '  wallet-x ');
+  if r.provider_account_username <> 'wallet-x' or r.verified_by <> 'e3100000-0000-0000-0000-000000000001' then
+    raise exception 'set wallet wrong: %', row_to_json(r); end if;
+  r := public.admin_set_store_wallet('e3100000-0000-0000-0000-000000000001', 'e3000000-0000-0000-0000-000000000001', 'wallet-y');
+  if (select count(*) from public.store_payment_accounts where store_id = 'e3000000-0000-0000-0000-000000000001') <> 1
+     or r.provider_account_username <> 'wallet-y' then raise exception 'update made a second row or kept the old wallet'; end if;
+  perform public.admin_set_store_wallet('e3100000-0000-0000-0000-000000000001', 'e3000000-0000-0000-0000-000000000001', '');
+  if exists (select 1 from public.store_payment_accounts where store_id = 'e3000000-0000-0000-0000-000000000001') then
+    raise exception 'blank username did not clear the wallet'; end if;
+end $$;
 rollback;
