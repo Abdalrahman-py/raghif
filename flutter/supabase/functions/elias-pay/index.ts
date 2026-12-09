@@ -44,6 +44,10 @@ const deps: Deps = {
     if (error) throw new Error(error.message);
     return data as Hold;
   },
+  sweep: async () => {
+    const { error } = await admin.rpc("elias_sweep_abandoned", {});
+    if (error) throw new Error(error.message);
+  },
   elias: (method, path, body, key) => eliasCall(cfg, fetch, method, path, body, key),
 };
 

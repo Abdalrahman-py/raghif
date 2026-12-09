@@ -122,11 +122,22 @@ cover product intent.
   (`verify_jwt = false`, HMAC-checked), shared client in
   `functions/_shared/elias.ts`. The app has no checkout UI yet.
   - A bag is held in `payment_holds` before the OTP is sent; a `purchases` row
-    is created only by `elias_settle` on `paid`. Holds are released only on a
+    is created only by `elias_settle` on `paid`. A pending hold gives its bag
+    back on exactly these paths, never on a plain timer: (1) **released** on a
     final unpaid status from Elias (`failed`/`expired`/`cancelled`) or a
-    create Elias refused outright, never on a timer. A late `paid` is still
-    booked even if that oversells by one. A `paid` that cannot book is still
-    recorded in `payments` (no booking), its hold flagged `needs_refund` with a
+    create Elias refused outright; (2) **released** when Elias reports
+    `otp_attempts_remaining = 0` and the status is not `paid`/`processing`
+    (`20261209160000`); (3) **abandoned** when its code deadline (or creation
+    + 10 min) passed more than 5 minutes ago and its stored `elias_status` is
+    not `processing` (`20261209170000`): lazily, through
+    `elias_sweep_abandoned` (called by `elias-pay` start/settle and
+    `elias-webhook` as a separate request, errors logged, never blocking),
+    the allocation and admin edit (own bakery), the buyer's own retry (no
+    5-minute wait) and account deletion. Elias's record is never changed. A
+    late `paid` on a released or abandoned hold is still booked even if that
+    oversells by one; a stale stored `processing` status can likewise
+    oversell by one (accepted). A `paid` that cannot book is still recorded
+    in `payments` (no booking), its hold flagged `needs_refund` with a
     `refund_reason`, and a pending hold's bag goes back on sale (manual refund;
     `20261209120000`). `20261205120000` is live: put every
     further Elias change in a new migration. Deploy order: apply the migration
@@ -172,8 +183,9 @@ cover product intent.
 - Account deletion is self-serve: `delete_my_account()` deletes the auth user
   (profile, bookings, inbox, tokens cascade) and keeps `payments` detached
   (`user_id`/`purchase_id` set null) for legal retention. It refuses owners,
-  admins and buyers with a `waiting`/`notified` booking today or later;
-  support handles those. Nothing purges detached payments yet.
+  admins and buyers with a `waiting`/`notified` booking today or later
+  or a pending payment hold for today; support handles those. Holds survive
+  with no buyer; a later `paid` on one is flagged `account_deleted`. Nothing purges detached payments yet.
 
 ## Backend hardening (from the old review branch)
 

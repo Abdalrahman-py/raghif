@@ -19,6 +19,66 @@ Workflow rules this changelog lives by:
 
 ## [Unreleased]
 
+### Changed — 2026-12-09 — AGENTS.md lists every hold release path
+
+- AGENTS.md Elias section now names all three ways a pending hold gives its
+  bag back (final unpaid status, no code attempts left, abandoned) once.
+
+### Added — 2026-12-09 — Abandoned holds give the bag back (#105)
+
+- Migration `20261209170000_elias_abandoned_holds`: hold status `abandoned`
+  for a pending hold whose code deadline (or creation + 10 minutes) passed more
+  than 5 minutes ago and that Elias is not `processing`; its bag goes back on
+  sale (today's holds only). New service-role `elias_sweep_abandoned` (bakeries
+  locked in id order, busy ones skipped). The buyer's own retry abandons their
+  hold as soon as its deadline passed; allocation and the admin bakery edit
+  sweep their own bakery; account deletion abandons the caller's eligible holds
+  first; a late same-day `paid` on an abandoned hold books.
+- `elias-pay` (start, settle) and `elias-webhook` sweep as a separate request
+  first; a sweep error is logged and never blocks the payment. `status`
+  re-reads Elias for an abandoned hold with a payment reference.
+- Deploy order: apply the migration, then redeploy `elias-pay` and
+  `elias-webhook`.
+
+### Added — 2026-12-09 — Checkout respects the code deadline and attempts (#104)
+
+- Migration `20261209160000_elias_otp_deadline`: `payment_holds.expires_at`;
+  `elias_attach_reference` takes the code deadline (optional, a relink without
+  one keeps it); `elias_settle` releases a pending hold when Elias reports zero
+  code attempts left and the status is not `paid` or `processing` (beyond the
+  gateway guide, written in the migration header; a late paid still books).
+- `elias-pay`: stores the deadline on link; a code after it gets 410
+  `otp_expired` with no Elias call; a rate-limited confirm gets 429
+  `otp_not_submitted` with `retry_after` (distinct from
+  `payment_unconfirmed_retry`); settle passes the attempts left.
+- `elias-webhook` stores the deadline from Elias's record when it links a
+  timed-out create, and passes the attempts left to settle.
+- Shared Elias client exposes the `retry-after` header (seconds or HTTP date).
+- Deploy order: migration first, then redeploy `elias-webhook` and `elias-pay`.
+
+### Added — 2026-12-09 — Support can work the needs-refund list (#106)
+
+- Migration `20261209151000_admin_needs_refund`: `payment_holds.refunded_at`,
+  `admin_list_needs_refund()` (admin only, read-only: paid holds flagged needs
+  refund and not yet refunded, with reason, amount, bakery, payment reference
+  and the buyer's wallet phone) and `admin_mark_refunded(hold)` (admin only;
+  sets the time once, which drops the hold from the list). SQL suite
+  `tests/elias_needs_refund.sql`. The panel screens live in the admin repo.
+
+### Changed — 2026-12-09 — Account deletion never loses a payment (#103)
+
+- Payment holds survive account deletion with no buyer, keeping their copy
+  of the buyer's wallet phone. A later `paid` on such a hold records the
+  payment with no booking, `needs_refund` and `refund_reason`
+  `account_deleted`.
+- `delete_my_account` is refused only for a pending hold of today; an
+  earlier day's stuck hold no longer blocks deletion (support handles it).
+- New migration `20261209150000` and SQL suite `elias_account_deleted.sql`.
+
+### Changed — 2026-12-09 — SQL suites can run side by side
+
+- `tests/run.sh` takes `SQLTEST_NAME` for its throwaway container name.
+
 ### Added — 2026-12-09 — Admins link a bakery wallet, checked with Elias (#101)
 
 - `admin-api` action `set-store-wallet {storeId, username}`. It saves the

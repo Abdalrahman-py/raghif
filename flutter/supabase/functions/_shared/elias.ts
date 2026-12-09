@@ -41,6 +41,8 @@ export interface EliasReply {
   /** HTTP status; 0 when the request never got an answer (network, timeout). */
   http: number;
   body: EliasPayment;
+  /** Seconds from the retry-after header (sent with a 429), or null. */
+  retryAfter?: number | null;
 }
 
 const enc = new TextEncoder();
@@ -136,7 +138,21 @@ export async function eliasCall(
   try {
     parsed = await res.json();
   } catch { /* non-JSON error page from the proxy or upstream */ }
-  return { http: res.status, body: parsed };
+  return { http: res.status, body: parsed, retryAfter: retryAfterSeconds(res.headers.get("retry-after"), now()) };
+}
+
+/** An Elias timestamp as ISO, or null if missing or unparsable, so a bad deadline never blocks linking a payment. */
+export function eliasTime(v: unknown): string | null {
+  const ms = typeof v === "string" ? Date.parse(v) : NaN;
+  return Number.isNaN(ms) ? null : new Date(ms).toISOString();
+}
+
+/** retry-after is either delay-seconds or an HTTP date (RFC 9110). */
+function retryAfterSeconds(h: string | null, nowMs: number): number | null {
+  if (!h) return null;
+  if (/^[0-9]+$/.test(h.trim())) return Number(h);
+  const at = Date.parse(h);
+  return Number.isNaN(at) ? null : Math.max(0, Math.ceil((at - nowMs) / 1000));
 }
 
 /**
