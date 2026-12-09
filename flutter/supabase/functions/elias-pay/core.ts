@@ -17,7 +17,7 @@
 //    start retries the create with the same Idempotency-Key (the hold id).
 //  * Never trust a status the app sends; only what Elias returns.
 
-import { type EliasPayment, type EliasReply, FINAL_UNPAID, walletMobile } from "../_shared/elias.ts";
+import { type EliasPayment, type EliasReply, eliasTime, FINAL_UNPAID, walletMobile } from "../_shared/elias.ts";
 
 export interface Hold {
   id: string;
@@ -162,7 +162,7 @@ async function start(deps: Deps, userId: string, storeId: unknown): Promise<Repl
         p_hold_id: hold.id,
         p_reference: r.body.payment_reference,
         p_status: r.body.status ?? null,
-        p_expires_at: r.body.expires_at ?? null,
+        p_expires_at: eliasTime(r.body.expires_at),
       });
     } catch (e) {
       return dbError(e);

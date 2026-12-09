@@ -83,7 +83,16 @@ test("unknown reference from a timed-out create is linked via Elias's external_r
   const t = deps({ http: 200, body: { status: "paid", external_reference: HOLD, amount: "3.20", expires_at: "2026-12-09T10:05:00Z" } }, new Set());
   assert.equal(await handleWebhook(raw, headers, t.d), 200);
   // Hold id and code deadline come from Elias's record, not the body.
-  assert.deepEqual(t.attached, [[HOLD, "PAY-LOST", "paid", "2026-12-09T10:05:00Z"]]);
+  assert.deepEqual(t.attached, [[HOLD, "PAY-LOST", "paid", "2026-12-09T10:05:00.000Z"]]);
+  assert.deepEqual(t.settled, [["PAY-LOST", "paid"]]);
+});
+
+test("an unparsable deadline still links and settles, with no deadline", async () => {
+  const HOLD = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
+  const { raw, headers } = signed({ event: "payment.paid", payment_reference: "PAY-LOST" });
+  const t = deps({ http: 200, body: { status: "paid", external_reference: HOLD, expires_at: "garbage" } }, new Set());
+  assert.equal(await handleWebhook(raw, headers, t.d), 200);
+  assert.deepEqual(t.attached, [[HOLD, "PAY-LOST", "paid", null]]);
   assert.deepEqual(t.settled, [["PAY-LOST", "paid"]]);
 });
 

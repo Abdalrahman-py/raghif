@@ -257,8 +257,14 @@ test("the create sends the hold's wallet and phone copy, even if the account cha
 test("linking the reference stores Elias's code deadline", async () => {
   const h = harness({ elias: () => ({ ...created, body: { ...created.body, expires_at: "2026-12-09T10:05:00Z" } }) });
   const out = await handle(auth, { action: "start", store_id: STORE }, h.deps);
-  assert.equal(h.rpcs.find((r) => r.name === "elias_attach_reference")!.args.p_expires_at, "2026-12-09T10:05:00Z");
+  assert.equal(h.rpcs.find((r) => r.name === "elias_attach_reference")!.args.p_expires_at, "2026-12-09T10:05:00.000Z");
   assert.equal(out.body.expires_at, "2026-12-09T10:05:00Z");
+});
+
+test("an unparsable deadline still links the reference, with no deadline", async () => {
+  const h = harness({ elias: () => ({ ...created, body: { ...created.body, expires_at: "" } }) });
+  assert.equal((await handle(auth, { action: "start", store_id: STORE }, h.deps)).status, 200);
+  assert.equal(h.rpcs.find((r) => r.name === "elias_attach_reference")!.args.p_expires_at, null);
 });
 
 test("a code after its deadline is refused with otp_expired and never sent to Elias", async () => {

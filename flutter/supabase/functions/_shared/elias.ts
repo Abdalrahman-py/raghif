@@ -141,6 +141,12 @@ export async function eliasCall(
   return { http: res.status, body: parsed, retryAfter: retryAfterSeconds(res.headers.get("retry-after"), now()) };
 }
 
+/** An Elias timestamp as ISO, or null if missing or unparsable, so a bad deadline never blocks linking a payment. */
+export function eliasTime(v: unknown): string | null {
+  const ms = typeof v === "string" ? Date.parse(v) : NaN;
+  return Number.isNaN(ms) ? null : new Date(ms).toISOString();
+}
+
 /** retry-after is either delay-seconds or an HTTP date (RFC 9110). */
 function retryAfterSeconds(h: string | null, nowMs: number): number | null {
   if (!h) return null;
