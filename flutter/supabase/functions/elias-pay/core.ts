@@ -17,7 +17,7 @@
 //    start retries the create with the same Idempotency-Key (the hold id).
 //  * Never trust a status the app sends; only what Elias returns.
 
-import { type EliasPayment, type EliasReply, FINAL_UNPAID, walletMobile } from "../_shared/elias.ts";
+import { type EliasPayment, type EliasReply, eliasTime, FINAL_UNPAID, walletMobile } from "../_shared/elias.ts";
 
 export interface Hold {
   id: string;
@@ -32,6 +32,8 @@ export interface Hold {
   /** Bakery wallet and buyer phone copied at hold time (null on holds before 20261209130000). */
   provider_account_username: string | null;
   mobile: string | null;
+  /** Code deadline Elias gave when the reference was linked (null if none). */
+  expires_at: string | null;
 }
 
 export interface Deps {
@@ -49,6 +51,7 @@ export interface Deps {
     body?: Record<string, unknown>,
     idempotencyKey?: string,
   ): Promise<EliasReply>;
+  now?: () => number;
 }
 
 export interface Reply {
@@ -92,7 +95,7 @@ function view(hold: Hold, p: EliasPayment = {}): Reply {
       payment_status: p.status ?? hold.elias_status,
       next_action: p.next_action ?? null,
       otp_attempts_remaining: p.otp_attempts_remaining ?? null,
-      expires_at: p.expires_at ?? null,
+      expires_at: p.expires_at ?? hold.expires_at ?? null,
       failure_reason: p.failure_reason ?? null,
     },
   };
@@ -111,6 +114,7 @@ async function settle(deps: Deps, hold: Hold, p: EliasPayment): Promise<Reply> {
       p_amount: p.amount != null ? Number(p.amount) : null,
       p_external_reference: p.external_reference ?? null,
       p_provider_account_username: p.provider_account_username ?? null,
+      p_otp_attempts_remaining: p.otp_attempts_remaining ?? null,
       p_merchant_commission: p.merchant_commission_amount != null ? Number(p.merchant_commission_amount) : null,
     });
     return view(settled, p);
@@ -158,6 +162,7 @@ async function start(deps: Deps, userId: string, storeId: unknown): Promise<Repl
         p_hold_id: hold.id,
         p_reference: r.body.payment_reference,
         p_status: r.body.status ?? null,
+        p_expires_at: eliasTime(r.body.expires_at),
       });
     } catch (e) {
       return dbError(e);
@@ -191,9 +196,15 @@ async function confirm(deps: Deps, userId: string, otp: unknown): Promise<Reply>
   if (!hold || hold.status !== "pending" || !hold.payment_reference) {
     return { status: 404, body: { error: "no_open_payment" } };
   }
+  // Elias says never to submit a code after its deadline; the app offers a new payment.
+  if (hold.expires_at && Date.parse(hold.expires_at) <= (deps.now ?? Date.now)()) {
+    return { status: 410, body: { error: "otp_expired" } };
+  }
   const ref = encodeURIComponent(hold.payment_reference);
   const r = await deps.elias("POST", `/api/v2/payments/${ref}/confirm`, { otp });
   if (r.http === 200 && r.body.status) return settle(deps, hold, r.body);
+  // Rate-limited before the code was checked: the app keeps the code screen and resends it.
+  if (r.http === 429) return { status: 429, body: { error: "otp_not_submitted", retry_after: r.retryAfter ?? null } };
   // Too many codes, or not confirmable (processing/closed): the stored status
   // decides. Network failure: same, if Elias is reachable on the re-read.
   return refresh(deps, hold);
