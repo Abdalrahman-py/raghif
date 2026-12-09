@@ -15,6 +15,8 @@
 //  * A hold is released only on a final unpaid status, or when the create was
 //    refused outright (no payment exists). A timeout keeps the hold: the next
 //    start retries the create with the same Idempotency-Key (the hold id).
+//    A hold whose code ran out is abandoned by the database (#105): the
+//    sweep before each start and settle, or the buyer's own retry.
 //  * Never trust a status the app sends; only what Elias returns.
 
 import { type EliasPayment, type EliasReply, eliasTime, FINAL_UNPAID, walletMobile } from "../_shared/elias.ts";
@@ -23,7 +25,7 @@ export interface Hold {
   id: string;
   store_id: string;
   amount: string | number;
-  status: "pending" | "paid" | "released";
+  status: "pending" | "paid" | "released" | "abandoned";
   payment_reference: string | null;
   elias_status: string | null;
   purchase_id: string | null;
@@ -45,6 +47,8 @@ export interface Deps {
   latestHold(userId: string): Promise<Hold | null>;
   /** Service-role RPC; throws an Error carrying the Postgres message. */
   rpc(name: string, args: Record<string, unknown>): Promise<Hold>;
+  /** elias_sweep_abandoned: abandon holds whose code ran out, at every bakery. */
+  sweep(): Promise<unknown>;
   elias(
     method: "GET" | "POST",
     path: string,
@@ -88,7 +92,7 @@ function view(hold: Hold, p: EliasPayment = {}): Reply {
     status: 200,
     body: {
       hold_id: hold.id,
-      booking: hold.status, // pending | paid | released
+      booking: hold.status, // pending | paid | released | abandoned
       purchase_id: hold.purchase_id,
       needs_refund: hold.needs_refund,
       refund_reason: hold.refund_reason,
@@ -103,9 +107,19 @@ function view(hold: Hold, p: EliasPayment = {}): Reply {
 
 const retryLater: Reply = { status: 503, body: { error: "payment_unconfirmed_retry" } };
 
+/** Own request before the main RPC; a failure is logged and never blocks the payment. */
+async function sweep(deps: Deps): Promise<void> {
+  try {
+    await deps.sweep();
+  } catch (e) {
+    console.error("elias_sweep_abandoned failed", e instanceof Error ? e.message : e);
+  }
+}
+
 /** Push an Elias status into the DB (idempotent) and reply with the result. */
 async function settle(deps: Deps, hold: Hold, p: EliasPayment): Promise<Reply> {
   if (!hold.payment_reference || !p.status || !KNOWN_STATUS.has(p.status)) return view(hold, p);
+  await sweep(deps);
   try {
     const settled = await deps.rpc("elias_settle", {
       p_reference: hold.payment_reference,
@@ -136,6 +150,7 @@ async function start(deps: Deps, userId: string, storeId: unknown): Promise<Repl
   const mobile = walletMobile(await deps.phone(userId));
   if (!mobile) return { status: 400, body: { error: "invalid_wallet_number" } };
 
+  await sweep(deps);
   let hold: Hold;
   try {
     hold = await deps.rpc("elias_hold_bag", { p_user_id: userId, p_store_id: storeId });
@@ -213,7 +228,8 @@ async function confirm(deps: Deps, userId: string, otp: unknown): Promise<Reply>
 async function status(deps: Deps, userId: string): Promise<Reply> {
   const hold = await deps.latestHold(userId);
   if (!hold) return { status: 404, body: { error: "no_payment" } };
-  if (hold.status !== "pending" || !hold.payment_reference) return view(hold);
+  // An abandoned hold can still turn paid at Elias: re-read it like a pending one.
+  if ((hold.status !== "pending" && hold.status !== "abandoned") || !hold.payment_reference) return view(hold);
   return refresh(deps, hold);
 }
 

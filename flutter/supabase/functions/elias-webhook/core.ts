@@ -22,6 +22,8 @@ export interface Deps {
   settle(reference: string, payment: EliasPayment): Promise<boolean>;
   /** elias_attach_reference: link a reference (and its code deadline) to a hold whose create timed out. */
   attach(holdId: string, reference: string, status: string, expiresAt: string | null): Promise<boolean>;
+  /** elias_sweep_abandoned: abandon holds whose code ran out, at every bakery. */
+  sweep(): Promise<unknown>;
   now?: () => number;
 }
 
@@ -50,6 +52,12 @@ export async function handleWebhook(
   const r = await deps.elias("GET", `/api/v2/payments/${encodeURIComponent(ref)}`);
   if (r.http === 404) return 200;
   if (r.http !== 200 || !r.body.status) return 503;
+  // Own request before the settle; a failure is logged and never blocks it.
+  try {
+    await deps.sweep();
+  } catch (e) {
+    console.error("elias_sweep_abandoned failed", e instanceof Error ? e.message : e);
+  }
   if (await deps.settle(ref, r.body)) return 200;
   // Unknown reference: our create may have timed out before we stored it. The
   // external_reference we sent is the hold id; take it from Elias's own record

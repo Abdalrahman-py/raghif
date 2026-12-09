@@ -19,6 +19,22 @@ Workflow rules this changelog lives by:
 
 ## [Unreleased]
 
+### Added — 2026-12-09 — Abandoned holds give the bag back (#105)
+
+- Migration `20261209170000_elias_abandoned_holds`: hold status `abandoned`
+  for a pending hold whose code deadline (or creation + 10 minutes) passed more
+  than 5 minutes ago and that Elias is not `processing`; its bag goes back on
+  sale (today's holds only). New service-role `elias_sweep_abandoned` (bakeries
+  locked in id order, busy ones skipped). The buyer's own retry abandons their
+  hold as soon as its deadline passed; allocation and the admin bakery edit
+  sweep their own bakery; account deletion abandons the caller's eligible holds
+  first; a late same-day `paid` on an abandoned hold books.
+- `elias-pay` (start, settle) and `elias-webhook` sweep as a separate request
+  first; a sweep error is logged and never blocks the payment. `status`
+  re-reads Elias for an abandoned hold with a payment reference.
+- Deploy order: apply the migration, then redeploy `elias-pay` and
+  `elias-webhook`.
+
 ### Added — 2026-12-09 — Checkout respects the code deadline and attempts (#104)
 
 - Migration `20261209160000_elias_otp_deadline`: `payment_holds.expires_at`;

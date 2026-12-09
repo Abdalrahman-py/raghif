@@ -25,8 +25,11 @@ function harness(opts: {
   holdResult?: Hold | Error;
   latest?: Hold | null;
   elias?: (c: EliasCall) => EliasReply;
+  failSweep?: boolean;
 } = {}) {
   const rpcs: { name: string; args: Record<string, unknown> }[] = [];
+  /** For each sweep, the RPCs already made when it ran. */
+  const sweeps: string[][] = [];
   const calls: EliasCall[] = [];
   let current = opts.holdResult instanceof Error ? hold() : opts.holdResult ?? hold();
   const deps: Deps = {
@@ -53,13 +56,17 @@ function harness(opts: {
       return current;
     },
     now: () => NOW,
+    sweep: async () => {
+      sweeps.push(rpcs.map((r) => r.name));
+      if (opts.failSweep) throw new Error("connection reset");
+    },
     elias: async (method, path, body, key) => {
       const c = { method, path, body, key };
       calls.push(c);
       return opts.elias ? opts.elias(c) : { http: 0, body: {} };
     },
   };
-  return { deps, rpcs, calls };
+  return { deps, rpcs, calls, sweeps };
 }
 
 const created: EliasReply = {
@@ -303,4 +310,49 @@ test("settle passes the attempts left, so zero attempts can release the hold", a
   });
   await handle(auth, { action: "confirm", otp: "11111" }, h.deps);
   assert.equal(h.rpcs.find((r) => r.name === "elias_settle")!.args.p_otp_attempts_remaining, 0);
+});
+
+test("start sweeps abandoned holds before holding a bag; settle sweeps before settling", async () => {
+  const h = harness({ elias: () => created });
+  await handle(auth, { action: "start", store_id: STORE }, h.deps);
+  assert.deepEqual(h.sweeps, [[]]);
+  const c = harness({
+    latest: hold({ payment_reference: "PAY-1" }),
+    elias: () => ({ http: 200, body: { status: "paid", amount: "3.20", external_reference: "h-1" } }),
+  });
+  await handle(auth, { action: "confirm", otp: "123456" }, c.deps);
+  assert.deepEqual(c.sweeps, [[]]);
+  assert.deepEqual(c.rpcs.map((r) => r.name), ["elias_settle"]);
+});
+
+test("a cleanup error still lets start and settle through", async () => {
+  const h = harness({ elias: () => created, failSweep: true });
+  const out = await handle(auth, { action: "start", store_id: STORE }, h.deps);
+  assert.equal(out.status, 200);
+  assert.deepEqual(h.rpcs.map((r) => r.name), ["elias_hold_bag", "elias_attach_reference"]);
+  const c = harness({
+    latest: hold({ payment_reference: "PAY-1" }),
+    elias: () => ({ http: 200, body: { status: "paid", amount: "3.20", external_reference: "h-1" } }),
+    failSweep: true,
+  });
+  const done = await handle(auth, { action: "confirm", otp: "123456" }, c.deps);
+  assert.equal(done.status, 200);
+  assert.equal(done.body.booking, "paid");
+});
+
+test("status re-reads Elias for an abandoned hold with a payment reference", async () => {
+  const h = harness({
+    latest: hold({ status: "abandoned", payment_reference: "PAY-1" }),
+    elias: () => ({ http: 200, body: { status: "paid", amount: "3.20", external_reference: "h-1" } }),
+  });
+  const out = await handle(auth, { action: "status" }, h.deps);
+  assert.deepEqual(h.calls.map((c) => c.path), ["/api/v2/payments/PAY-1"]);
+  assert.equal(out.body.booking, "paid");
+});
+
+test("status on an abandoned hold with no payment reference answers from the database", async () => {
+  const h = harness({ latest: hold({ status: "abandoned" }) });
+  const out = await handle(auth, { action: "status" }, h.deps);
+  assert.equal(h.calls.length, 0);
+  assert.equal(out.body.booking, "abandoned");
 });

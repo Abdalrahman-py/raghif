@@ -43,6 +43,10 @@ Deno.serve(async (req: Request) => {
       if (error && !error.message.includes("unknown payment_reference")) throw new Error(error.message);
       return !error;
     },
+    sweep: async () => {
+      const { error } = await admin.rpc("elias_sweep_abandoned", {});
+      if (error) throw new Error(error.message);
+    },
     attach: async (holdId, reference, st, expiresAt) => {
       const { error } = await admin.rpc("elias_attach_reference", {
         p_hold_id: holdId,
