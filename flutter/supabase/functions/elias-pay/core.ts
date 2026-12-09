@@ -29,6 +29,9 @@ export interface Hold {
   purchase_id: string | null;
   needs_refund: boolean;
   refund_reason: string | null;
+  /** Bakery wallet and buyer phone copied at hold time (null on holds before 20261209130000). */
+  provider_account_username: string | null;
+  mobile: string | null;
 }
 
 export interface Deps {
@@ -64,6 +67,7 @@ const DB_ERRORS: [string, number, string][] = [
   ["already reserved a bag today", 409, "already_booked"],
   ["another bakery", 409, "payment_in_progress"],
   ["account disabled", 403, "account_disabled"],
+  ["bakery has no wallet", 409, "bakery_not_ready"],
   // Two starts at two bakeries at the same moment: the partial unique index wins.
   ["payment_holds_one_pending_per_day", 409, "payment_in_progress"],
 ];
@@ -106,6 +110,7 @@ async function settle(deps: Deps, hold: Hold, p: EliasPayment): Promise<Reply> {
       p_provider_transaction_id: p.provider_transaction_id ?? null,
       p_amount: p.amount != null ? Number(p.amount) : null,
       p_external_reference: p.external_reference ?? null,
+      p_provider_account_username: p.provider_account_username ?? null,
       p_merchant_commission: p.merchant_commission_amount != null ? Number(p.merchant_commission_amount) : null,
     });
     return view(settled, p);
@@ -135,11 +140,13 @@ async function start(deps: Deps, userId: string, storeId: unknown): Promise<Repl
   }
   if (hold.payment_reference) return refresh(deps, hold);
 
-  // Same body on every retry: Elias matches the Idempotency-Key with the data.
+  // Same body on every retry: Elias matches the Idempotency-Key with the data,
+  // so wallet and phone come from the hold's copy, not from today's values.
   const r = await deps.elias("POST", "/api/v2/payments", {
     amount: Number(hold.amount),
     currency: "ILS",
-    mobile,
+    mobile: hold.mobile ?? mobile,
+    provider_account_username: hold.provider_account_username,
     external_reference: hold.id,
     description: "Raghif bread bag",
     provider: "jawwal_pay",

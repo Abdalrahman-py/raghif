@@ -27,6 +27,8 @@ insert into public.profiles(id, phone, pin_hash, name, role) values
  ('e2100000-0000-0000-0000-000000000004', 'up-three', 'x', 'Three', 'buyer');
 insert into public.stores(id, name, owner_id, status, is_open, daily_bag_limit, bags_remaining, batch_size, bag_price) values
  ('e2000000-0000-0000-0000-000000000001', 'Bakery C', 'e2100000-0000-0000-0000-000000000001', 'active', true, 3, 3, 1, 3.00);
+insert into public.store_payment_accounts(store_id, provider_account_username) values
+ ('e2000000-0000-0000-0000-000000000001', 'wallet-c');
 
 -- Wrong amount: payment recorded at the amount paid, no booking, bag back.
 do $$ declare h public.payment_holds; p public.payments; begin
@@ -60,7 +62,7 @@ end $$;
 do $$ declare h public.payment_holds; h2 public.payment_holds; begin
   h := public.elias_hold_bag('e2100000-0000-0000-0000-000000000003', 'e2000000-0000-0000-0000-000000000001');
   perform public.elias_attach_reference(h.id, 'PAY-OK', 'otp_sent');
-  h := public.elias_settle('PAY-OK', 'paid', 'JP-OK', 3.20, h.id::text, p_merchant_commission => 0.19);
+  h := public.elias_settle('PAY-OK', 'paid', 'JP-OK', 3.20, h.id::text, 'wallet-c', p_merchant_commission => 0.19);
   h2 := public.elias_settle('PAY-OK', 'paid', 'JP-OK', 0.01);
   if h.purchase_id is null or h.needs_refund or h.refund_reason is not null or h2.purchase_id <> h.purchase_id then
     raise exception 'matching paid did not book once: % / %', row_to_json(h), row_to_json(h2); end if;
@@ -74,11 +76,11 @@ end $$;
 -- Already booked that day, with a second pending hold holding a bag: the
 -- payment is recorded, flagged, and the bag goes back on sale.
 do $$ declare h public.payment_holds; begin
-  insert into public.payment_holds (user_id, store_id, hold_date, amount, payment_reference)
+  insert into public.payment_holds (user_id, store_id, hold_date, amount, payment_reference, provider_account_username)
   values ('e2100000-0000-0000-0000-000000000003', 'e2000000-0000-0000-0000-000000000001',
-          (now() at time zone 'Asia/Hebron')::date, 3.20, 'PAY-AB');
+          (now() at time zone 'Asia/Hebron')::date, 3.20, 'PAY-AB', 'wallet-c');
   update public.stores set bags_remaining = bags_remaining - 1 where id = 'e2000000-0000-0000-0000-000000000001';
-  h := public.elias_settle('PAY-AB', 'paid', 'JP-AB', 3.20);
+  h := public.elias_settle('PAY-AB', 'paid', 'JP-AB', 3.20, p_provider_account_username => 'wallet-c');
   if h.status <> 'paid' or not h.needs_refund or h.refund_reason <> 'already_booked' or h.purchase_id is not null then
     raise exception 'already booked not flagged: %', row_to_json(h); end if;
   if (select count(*) from public.payments where payment_reference = 'PAY-AB' and purchase_id is null) <> 1 then

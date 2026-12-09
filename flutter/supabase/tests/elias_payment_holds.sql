@@ -37,6 +37,8 @@ insert into public.profiles(id, phone, pin_hash, name, role) values
 insert into public.stores(id, name, owner_id, status, is_open, daily_bag_limit, bags_remaining, batch_size, bag_price) values
  ('e1000000-0000-0000-0000-000000000001', 'Bakery A', 'e0000000-0000-0000-0000-000000000001', 'active', true, 1, 1, 1, 3.00),
  ('e1000000-0000-0000-0000-000000000002', 'Bakery B', 'e0000000-0000-0000-0000-000000000001', 'active', true, 5, 5, 1, 3.00);
+insert into public.store_payment_accounts(store_id, provider_account_username) values
+ ('e1000000-0000-0000-0000-000000000001', 'wallet-a'), ('e1000000-0000-0000-0000-000000000002', 'wallet-b');
 
 -- The edge functions call these as service_role; the assertions below run as
 -- the table owner so they can read every table.
@@ -86,7 +88,7 @@ end $$;
 -- Confirm reply and webhook both report paid: one booking, one payment.
 do $$ declare h public.payment_holds; h2 public.payment_holds; begin
   h := public.elias_settle('PAY-TWO', 'paid', 'JP-2', 3.20,
-         (select id::text from public.payment_holds where payment_reference = 'PAY-TWO'));
+         (select id::text from public.payment_holds where payment_reference = 'PAY-TWO'), 'wallet-a');
   h2 := public.elias_settle('PAY-TWO', 'paid', 'JP-2');
   if h.status <> 'paid' or h.purchase_id is null or h2.purchase_id <> h.purchase_id then
     raise exception 'paid did not book once: % / %', row_to_json(h), row_to_json(h2); end if;
@@ -107,7 +109,7 @@ end $$;
 
 -- A late paid for the released first hold is honoured, overselling by one.
 do $$ declare h public.payment_holds; begin
-  h := public.elias_settle('PAY-ONE', 'paid', 'JP-1');
+  h := public.elias_settle('PAY-ONE', 'paid', 'JP-1', p_provider_account_username => 'wallet-a');
   if h.status <> 'paid' or h.purchase_id is null or h.needs_refund then
     raise exception 'late paid not booked: %', row_to_json(h); end if;
   if (select count(*) from public.purchases where store_id = 'e1000000-0000-0000-0000-000000000001') <> 2 then
@@ -119,10 +121,10 @@ end $$;
 -- Already booked that day (by the late paid above), then another payment is
 -- paid: the money is recorded and flagged for a manual refund, no second booking.
 do $$ declare h public.payment_holds; begin
-  insert into public.payment_holds (user_id, store_id, hold_date, amount, payment_reference)
+  insert into public.payment_holds (user_id, store_id, hold_date, amount, payment_reference, provider_account_username)
   values ('e0000000-0000-0000-0000-000000000002', 'e1000000-0000-0000-0000-000000000002',
-          (now() at time zone 'Asia/Hebron')::date, 3.20, 'PAY-DUP');
-  h := public.elias_settle('PAY-DUP', 'paid');
+          (now() at time zone 'Asia/Hebron')::date, 3.20, 'PAY-DUP', 'wallet-b');
+  h := public.elias_settle('PAY-DUP', 'paid', p_provider_account_username => 'wallet-b');
   if not h.needs_refund or h.purchase_id is not null or h.refund_reason <> 'already_booked' then
     raise exception 'dup paid not flagged: %', row_to_json(h); end if;
   if (select purchase_id from public.payments where payment_reference = 'PAY-DUP') is not null then

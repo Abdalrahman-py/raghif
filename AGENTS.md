@@ -132,6 +132,13 @@ cover product intent.
     further Elias change in a new migration. Deploy order: apply the migration
     first, then redeploy `elias-webhook` and `elias-pay`; new functions pass
     `p_merchant_commission`, which the live `elias_settle` does not accept.
+    (Both live since 2026-12-09.)
+  - Bakery wallets (`20261209130000`): `store_payment_accounts` (service role
+    only) holds each bakery's Elias `provider_account_username`. No wallet, no
+    sale (`bakery_not_ready`). The hold copies wallet and phone; a `paid` into
+    another wallet or naming none is `wallet_mismatch` (refund). Before a real
+    bakery sells, confirm in the 1.00 ILS test that Elias's confirm/status reply
+    carries `provider_account_username`; if it does not, every paid is flagged.
   - Amount = `elias_charge_amount(bag_price)`: grossed up for a ~6% fee
     (owner's call, fee rate unconfirmed by Elias).
   - Elias allowlists one IP per key and Supabase has no static egress, so calls
