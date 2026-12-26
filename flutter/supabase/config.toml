@@ -3,3 +3,7 @@ project_id = "raghif"
 # Elias sends no Supabase JWT; the HMAC signature is the check (see the function).
 [functions.elias-webhook]
 verify_jwt = false
+
+# Supabase Auth's Send SMS hook; the webhook signature is the check.
+[functions.send-sms]
+verify_jwt = false

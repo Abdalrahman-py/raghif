@@ -125,12 +125,13 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         phone: event.phone,
         pin: event.pin,
         name: event.name,
+        code: event.code,
       );
       emit(Authenticated(user));
     } on AccountBlockedException catch (e) {
       emit(AuthFailure(_blockedMessage(e)));
     } catch (e) {
-      emit(AuthFailure(e.toString()));
+      emit(const AuthFailure(Strings.offlineWriteFailed));
     }
   }
 
@@ -148,6 +149,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         'store_archived' => Strings.loginStoreArchived,
         'login_locked' => Strings.loginLocked,
         'rate_limited' => Strings.tooManyRequests,
+        'wrong_code' => Strings.otpError,
+        'code_expired' => Strings.otpExpired,
         _ => Strings.loginAccountDisabled,
       };
 }

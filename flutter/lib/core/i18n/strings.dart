@@ -49,8 +49,17 @@ class Strings {
 
   /// Support's WhatsApp number (the only support channel for now).
   static const supportWhatsapp = '+972599060214';
-  static const forgotPinBody =
-      'لا يمكن استعادة الرمز تلقائيًا حاليًا. راسل الدعم على واتساب: $supportWhatsapp وسيعيدون تعيينه لك بعد التحقق من هويتك.';
+  static String forgotPinBody(String phone) =>
+      'سنرسل رمز تحقق برسالة نصية إلى ${ltr(phone)}، ثم تختار رمزًا سريًا جديدًا.';
+  static const sendOtp = 'إرسال الرمز';
+  static String otpSentTo(String phone) =>
+      'أرسلنا رسالة نصية إلى ${ltr(phone)}. الرمز صالح 10 دقائق.';
+  static const newPinLabel = 'الرمز السري الجديد (4 أرقام)';
+  static const saveNewPin = 'حفظ الرمز والدخول';
+  static const otpExpired = 'انتهت صلاحية رمز التحقق. اطلب رمزًا جديدًا.';
+  static const otpTooMany = 'طلبت رموزًا كثيرة. حاول لاحقًا أو تواصل مع الدعم.';
+  static const otpNotSent =
+      'تعذّر إرسال الرسالة. حاول مرة أخرى أو تواصل مع الدعم.';
   static const ok = 'حسنًا';
   static const loginLocked =
       'تم إيقاف الدخول مؤقتًا بسبب محاولات خاطئة كثيرة. حاول بعد 15 دقيقة أو راسل الدعم على واتساب: $supportWhatsapp';
@@ -62,7 +71,7 @@ class Strings {
   static const otpLabel = 'رمز التحقق';
   static const verifyOtpButton = 'تأكيد الرمز والدخول';
   static const resendOtp = 'إعادة إرسال الرمز';
-  static const otpError = 'رمز التحقق غير صحيح';
+  static const otpError = 'رمز التحقق غير صحيح أو انتهت صلاحيته';
   static String demoOtpBanner(String code) =>
       'رمز تجريبي (لم يتم إرسال رسالة نصية): $code';
 
@@ -101,7 +110,7 @@ class Strings {
   static const showPin = 'إظهار الرمز';
   static const hidePin = 'إخفاء الرمز';
   static const otpRequired = 'أدخل رمز التحقق';
-  static const otpLengthError = 'رمز التحقق 4 أرقام';
+  static const otpLengthError = 'رمز التحقق 8 أرقام';
 
   /// Countdown while "resend" is on cooldown: the wait is visible instead of a
   /// dead-looking button, and the code can't be requested repeatedly.
@@ -117,7 +126,7 @@ class Strings {
   static const phoneInvalid = 'أدخل رقم جوال باي: 10 أرقام يبدأ بـ 059 أو 056';
   static const confirmPinLabel = 'تأكيد الرمز السري';
   static const pinMismatch = 'الرمزان السريان غير متطابقين';
-  static const pinHelper = 'ستحتاجه للدخول في كل مرة — لا يمكن استعادته';
+  static const pinHelper = 'ستحتاجه للدخول في كل مرة';
   static const jawwalPayRequired = 'أدخل رقم جوال باي';
 
   // Registration

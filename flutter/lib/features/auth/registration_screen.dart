@@ -2,23 +2,36 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../core/auth/pin_rules.dart';
+import '../../core/di/injection.dart';
 import '../../core/input/digits_formatter.dart';
 import '../../core/i18n/strings.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/labeled_field.dart';
 import '../../core/widgets/primary_button.dart';
+import '../../domain/repositories/auth_repository.dart';
 import 'bloc/auth_bloc.dart';
+import 'sms_code.dart';
 
-/// Account creation, one question per screen: name, phone, PIN. The phone is
-/// also the Jawwal Pay wallet number, so there is nothing else to ask.
+/// Account creation, one question per screen: name, phone, PIN, then
+/// the code texted to that phone (it is also the Jawwal Pay wallet number).
 ///
-/// Nothing is sent until the last step. The server decides whether the phone is
+/// The code is texted once the PIN is chosen, so only people who got that far
+/// cost a message. The server decides whether the phone is
 /// already registered; when it says so the form jumps back to the phone step
 /// instead of leaving the person on the last screen with an error about
 /// something they typed earlier.
 class RegistrationScreen extends StatefulWidget {
-  const RegistrationScreen({super.key, this.initialPhone, this.storeName});
+  const RegistrationScreen({
+    super.key,
+    this.initialPhone,
+    this.storeName,
+    this.authRepository,
+  });
+
+  /// For tests; the app uses the registered one.
+  final AuthRepository? authRepository;
 
   final String? initialPhone;
 
@@ -31,10 +44,11 @@ class RegistrationScreen extends StatefulWidget {
 }
 
 class _RegistrationScreenState extends State<RegistrationScreen> {
-  static const _total = 3;
+  static const _total = 4;
   static const _nameStep = 0;
   static const _phoneStep = 1;
   static const _pinStep = 2;
+  static const _codeStep = 3;
 
   final _formKeys = List.generate(_total, (_) => GlobalKey<FormState>());
 
@@ -44,30 +58,22 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   final _pinController = TextEditingController();
   final _confirmPinController = TextEditingController();
   final _nameController = TextEditingController();
+  final _codeController = TextEditingController();
 
   int _step = 0;
   bool _showPin = false;
   String? _formError;
 
+  bool _sending = false;
+
+  /// The number the last code went to: going back and forth texts again only
+  /// when the number changed.
+  String? _codePhone;
+  int _sends = 0;
+  int _retryAfter = 0;
+
   // Jawwal / Wataniya: this number is also the Jawwal Pay wallet number.
   static final _palestinianMobile = RegExp(r'^05[69]\d{7}$');
-  static final _repeatedDigits = RegExp(r'^(\d)\1{3}$');
-  static const _sequentialPins = {
-    '0123',
-    '1234',
-    '2345',
-    '3456',
-    '4567',
-    '5678',
-    '6789',
-    '3210',
-    '4321',
-    '5432',
-    '6543',
-    '7654',
-    '8765',
-    '9876',
-  };
 
   @override
   void dispose() {
@@ -75,6 +81,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     _pinController.dispose();
     _confirmPinController.dispose();
     _nameController.dispose();
+    _codeController.dispose();
     super.dispose();
   }
 
@@ -85,18 +92,6 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     final text = (value ?? '').trim();
     if (text.isEmpty) return Strings.phoneRequired;
     return _palestinianMobile.hasMatch(text) ? null : Strings.phoneInvalid;
-  }
-
-  String? _validatePin(String? value) {
-    final text = (value ?? '').trim();
-    if (text.isEmpty) return Strings.pinRequired;
-    if (text.length != 4) return Strings.pinLengthError;
-    // Same rule the server enforces: repeated or sequential PINs are guessed
-    // first.
-    if (_repeatedDigits.hasMatch(text) || _sequentialPins.contains(text)) {
-      return Strings.pinTooWeak;
-    }
-    return null;
   }
 
   String? _validateConfirmPin(String? value) {
@@ -124,10 +119,41 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     FocusScope.of(context).unfocus();
     final form = _formKeys[_step].currentState;
     if (form == null || !form.validate()) return;
-    if (_step < _total - 1) {
+    if (_step == _pinStep && _codePhone != _phoneController.text.trim()) {
+      _sendCode();
+    } else if (_step < _total - 1) {
       _goTo(_step + 1);
     } else {
       _submit();
+    }
+  }
+
+  Future<void> _sendCode() async {
+    if (_sending) return;
+    final phone = _phoneController.text.trim();
+    setState(() {
+      _sending = true;
+      _formError = null;
+    });
+    try {
+      final reply = await (widget.authRepository ?? sl<AuthRepository>())
+          .requestCode(phone, signUp: true);
+      if (!mounted) return;
+      if (reply.result == SmsCodeResult.ok) {
+        setState(() {
+          _codePhone = phone;
+          _codeController.clear();
+          _sends++;
+          _retryAfter = reply.retryAfter;
+          _step = _codeStep;
+        });
+      } else {
+        _showFailure(smsCodeMessage(reply.result));
+      }
+    } catch (_) {
+      if (mounted) setState(() => _formError = Strings.loginOffline);
+    } finally {
+      if (mounted) setState(() => _sending = false);
     }
   }
 
@@ -138,6 +164,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
         phone: _phoneController.text.trim(),
         pin: _pinController.text.trim(),
         name: _nameController.text.trim(),
+        code: _codeController.text.trim(),
       ),
     );
   }
@@ -183,6 +210,32 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
             LengthLimitingTextInputFormatter(10),
           ],
           autofill: const [AutofillHints.telephoneNumber],
+        );
+      case _codeStep:
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _single(
+              title: Strings.loginOtpTitle,
+              hint: Strings.otpSentTo(_phoneController.text.trim()),
+              label: Strings.otpLabel,
+              controller: _codeController,
+              validator: validateSmsCode,
+              enabled: !isLoading,
+              keyboardType: TextInputType.number,
+              formatters: [
+                const AsciiDigitsFormatter(),
+                LengthLimitingTextInputFormatter(8),
+              ],
+              autofill: const [AutofillHints.oneTimeCode],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            ResendCodeButton(
+              key: ValueKey(_sends),
+              retryAfter: _retryAfter,
+              onPressed: isLoading ? null : _sendCode,
+            ),
+          ],
         );
       default:
         return _pinFields(isLoading);
@@ -271,7 +324,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                 AsciiDigitsFormatter(),
                 LengthLimitingTextInputFormatter(4),
               ],
-              validator: _validatePin,
+              validator: validateNewPin,
               onChanged: (_) {
                 if (_formError != null) setState(() => _formError = null);
               },
@@ -330,7 +383,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
       },
       child: BlocBuilder<AuthBloc, AuthState>(
         builder: (context, state) {
-          final isLoading = state is AuthLoading;
+          final isLoading = state is AuthLoading || _sending;
           final last = _step == _total - 1;
           return PopScope(
             canPop: _step == 0,

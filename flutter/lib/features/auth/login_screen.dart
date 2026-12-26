@@ -4,26 +4,30 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../../core/di/injection.dart';
 import '../../core/input/digits_formatter.dart';
 import '../../core/i18n/strings.dart';
-import '../../core/support/support_contact.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/labeled_field.dart';
 import '../../core/widgets/primary_button.dart';
 import '../../core/widgets/status_chip.dart';
+import '../../domain/repositories/auth_repository.dart';
 import 'bloc/auth_bloc.dart';
+import 'forgot_pin_screen.dart';
 import 'registration_screen.dart';
 
 enum _Step { id, pin }
 
-/// One question per screen: who are you (national ID), then your PIN. A
-/// forgotten PIN is reset by support (there is no SMS gateway, and a code shown
-/// on screen would let anyone in), so the screen only points to them.
+/// One question per screen: who are you (phone number), then your PIN. A
+/// forgotten PIN is replaced with a texted code in [ForgotPinScreen].
 ///
 /// Errors sit on the field they belong to, with the recovery next to them.
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({super.key, this.authRepository});
+
+  /// For tests; the app uses the registered one.
+  final AuthRepository? authRepository;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -108,32 +112,19 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  /// There is no automatic reset: the person contacts support, who reset the PIN
-  /// from the admin panel.
-  void _forgotPin() {
-    showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text(Strings.forgotPinTitle),
-        content: const Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(Strings.forgotPinBody),
-            SizedBox(height: 16),
-            SupportWhatsAppButton(
-              message: 'مرحبًا، نسيت الرمز السري لحسابي في تطبيق رغيف.',
-            ),
-          ],
+  /// Texts a code and lets the person choose a new PIN, then signs in with it.
+  Future<void> _forgotPin() async {
+    final newPin = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (_) => ForgotPinScreen(
+          phone: _idController.text.trim(),
+          authRepository: widget.authRepository ?? sl<AuthRepository>(),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text(Strings.ok),
-          ),
-        ],
       ),
     );
+    if (newPin == null || !mounted) return;
+    _pinController.text = newPin;
+    _submitPin();
   }
 
   /// After a refused PIN the field is emptied and focused again, so the next

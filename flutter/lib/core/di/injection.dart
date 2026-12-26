@@ -64,6 +64,13 @@ Future<void> initDependencies() async {
   sl.registerSingleton<AuthRepository>(
     SupabaseAuthRepository(
       client: sl<SupabaseClient>(),
+      // Its own client: a code session must not replace the signed-in one.
+      otpAuth: GoTrueClient(
+        url: '${Env.supabaseUrl}/auth/v1',
+        headers: {'apikey': Env.supabaseAnonKey},
+        autoRefreshToken: false,
+        flowType: AuthFlowType.implicit,
+      ),
       fcmService: sl<FcmService>(),
     ),
   );

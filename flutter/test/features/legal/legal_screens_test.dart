@@ -28,7 +28,6 @@ void main() {
 
   test('every recovery message gives support\'s WhatsApp number', () {
     for (final text in [
-      Strings.forgotPinBody,
       Strings.loginLocked,
       Strings.phoneChangeViaSupport,
       Strings.deleteAccountBody,

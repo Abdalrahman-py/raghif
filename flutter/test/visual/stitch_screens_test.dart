@@ -189,7 +189,7 @@ void main() {
         await show(const RegistrationScreen());
         // Account creation asks one question at a time: only the first step
         // (the name) is on screen, with the progress label.
-        expect(find.text(Strings.stepOf(1, 3)), findsOneWidget);
+        expect(find.text(Strings.stepOf(1, 4)), findsOneWidget);
         expect(find.text(Strings.nameLabel), findsOneWidget);
         expect(find.byType(TextFormField), findsOneWidget);
         expect(find.text(Strings.stepsNext), findsOneWidget);

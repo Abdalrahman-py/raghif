@@ -12,6 +12,10 @@ import '../receipt_store.dart';
 /// `auth-gateway` Edge Function, which mints a real Supabase session — see
 /// docs/supabase-migration-plan.md).
 ///
+/// Texted codes are Supabase Auth's own phone OTP. The session it answers with
+/// is only proof for the gateway (`register`, `pin-reset`): it lives in
+/// [_otpAuth], in memory, and never becomes the app's signed-in session.
+///
 /// Who is signed in is Supabase's own persisted session; the profile behind
 /// it is read from `profiles` every time. Nothing about the user is kept on
 /// the phone, except what the buyer's saved receipt already carries
@@ -19,13 +23,20 @@ import '../receipt_store.dart';
 class SupabaseAuthRepository implements AuthRepository {
   SupabaseAuthRepository({
     required SupabaseClient client,
+    required GoTrueClient otpAuth,
     FcmService? fcmService,
     ReceiptStore? receipts,
   }) : _client = client,
+       _otpAuth = otpAuth,
        _fcmService = fcmService,
        _receipts = receipts ?? ReceiptStore();
 
   final SupabaseClient _client;
+  final GoTrueClient _otpAuth;
+
+  /// The session for the last code entered, kept so that a step failing after
+  /// it (no signal) can be repeated without paying for another text.
+  ({String phone, String token})? _proof;
   final FcmService? _fcmService;
   final ReceiptStore _receipts;
 
@@ -45,11 +56,13 @@ class SupabaseAuthRepository implements AuthRepository {
 
   Future<Map<String, dynamic>> _invoke(
     String action,
-    Map<String, dynamic> payload,
-  ) async {
+    Map<String, dynamic> payload, {
+    String? token,
+  }) async {
     final res = await _client.functions.invoke(
       'auth-gateway',
       body: {'action': action, ...payload},
+      headers: token == null ? null : {'Authorization': 'Bearer $token'},
     );
     final data = res.data;
     if (data is Map && data['error'] != null) {
@@ -166,18 +179,29 @@ class SupabaseAuthRepository implements AuthRepository {
     required String phone,
     required String pin,
     required String name,
+    required String code,
   }) async {
-    try {
-      final result = await _invoke('register', {
-        'phone': phone.trim(),
+    late UserModel user;
+    final result = await _withCode(phone, code, (token) async {
+      final reply = await _invoke('register', {
         'pin': pin.trim(),
         'name': name.trim(),
-      });
-      return await _applySession(result);
-    } on FunctionException catch (e) {
-      if (e.status == 429) throw const AccountBlockedException('rate_limited');
-      rethrow;
-    }
+      }, token: token);
+      user = await _applySession(reply);
+    });
+    return switch (result) {
+      SmsCodeResult.ok => user,
+      SmsCodeResult.wrongCode => throw const AccountBlockedException(
+        'wrong_code',
+      ),
+      SmsCodeResult.expiredCode => throw const AccountBlockedException(
+        'code_expired',
+      ),
+      SmsCodeResult.tooMany => throw const AccountBlockedException(
+        'rate_limited',
+      ),
+      _ => throw Exception('register refused: ${result.name}'),
+    };
   }
 
   @override
@@ -199,6 +223,114 @@ class SupabaseAuthRepository implements AuthRepository {
     );
     return ChangePinResult.fromServer(word as String?);
   }
+
+  static SmsCodeResult _gatewayRefusal(FunctionException e) {
+    final details = e.details;
+    return SmsCodeResult.fromServer(
+      details is Map ? details['error'] as String? : null,
+    );
+  }
+
+  /// Auth knows numbers in international form.
+  static String _international(String phone) =>
+      '+970${phone.trim().substring(1)}';
+
+  static final _secondsLeft = RegExp(r'after (\d+) seconds');
+
+  @override
+  Future<({SmsCodeResult result, int retryAfter})> requestCode(
+    String phone, {
+    bool signUp = false,
+  }) async {
+    ({SmsCodeResult result, int retryAfter}) refused(SmsCodeResult result) =>
+        (result: result, retryAfter: 0);
+    try {
+      // Auth would text a registered number too, and sign it in.
+      if (signUp) {
+        final reply = await _invoke('check-availability', {
+          'phone': phone.trim(),
+        });
+        if (reply['phoneExists'] == true) {
+          return refused(SmsCodeResult.alreadyRegistered);
+        }
+      }
+      _proof = null;
+      await _otpAuth.signInWithOtp(
+        phone: _international(phone),
+        shouldCreateUser: signUp,
+      );
+      return (result: SmsCodeResult.ok, retryAfter: 60);
+    } on FunctionException catch (e) {
+      if (e.status >= 500) rethrow;
+      return refused(_gatewayRefusal(e));
+    } on AuthRetryableFetchException {
+      rethrow; // no answer from the server
+    } on AuthException catch (e) {
+      // Asked again within a minute: the code just texted still works.
+      final wait = _secondsLeft.firstMatch(e.message);
+      if (wait != null) {
+        return (
+          result: SmsCodeResult.ok,
+          retryAfter: int.parse(wait.group(1)!),
+        );
+      }
+      return refused(switch (e.code) {
+        'over_sms_send_rate_limit' ||
+        'over_request_rate_limit' => SmsCodeResult.tooMany,
+        'otp_disabled' => SmsCodeResult.notRegistered,
+        // The send-sms hook's own words.
+        _ => SmsCodeResult.fromServer(e.message),
+      });
+    }
+  }
+
+  /// Has Auth check [code], then runs [use] with the session it gives. Returns
+  /// why not when the code is refused.
+  Future<SmsCodeResult> _withCode(
+    String phone,
+    String code,
+    Future<void> Function(String token) use,
+  ) async {
+    try {
+      var proof = _proof;
+      if (proof == null || proof.phone != phone.trim()) {
+        final reply = await _otpAuth.verifyOTP(
+          phone: _international(phone),
+          token: code.trim(),
+          type: OtpType.sms,
+        );
+        proof = (phone: phone.trim(), token: reply.session!.accessToken);
+        _proof = proof;
+      }
+      await use(proof.token);
+      _proof = null;
+      return SmsCodeResult.ok;
+    } on AuthRetryableFetchException {
+      rethrow; // no answer from the server
+    } on AuthException catch (e) {
+      return switch (e.code) {
+        // Auth says the same for a wrong code and an old one.
+        'otp_expired' => SmsCodeResult.wrongCode,
+        'over_request_rate_limit' => SmsCodeResult.tooMany,
+        _ => SmsCodeResult.failed,
+      };
+    } on FunctionException catch (e) {
+      final result = _gatewayRefusal(e);
+      if (result == SmsCodeResult.expiredCode) _proof = null;
+      return result;
+    }
+  }
+
+  @override
+  Future<SmsCodeResult> confirmPinReset({
+    required String phone,
+    required String code,
+    required String newPin,
+  }) => _withCode(
+    phone,
+    code,
+    (token) => _invoke('pin-reset', {'pin': newPin.trim()}, token: token),
+  );
 
   @override
   Future<DeleteAccountResult> deleteAccount() async {

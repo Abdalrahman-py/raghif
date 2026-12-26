@@ -120,8 +120,6 @@ the first upload, upload `flutter/android/upload_certificate.pem` (or the
   hidden, before submitting.
 - **No refund path.** The terms promise a wallet refund when the bakery cannot
   hand over; `payments.status` only allows `'paid'`.
-- **Number verification copy.** The policy says our team verifies manually;
-  the app's screen still says a code will be sent.
 - **Store assets** — no screenshots, 512×512 icon or 1024×500 feature graphic
   in the repo yet.
 - **Migration `20261201120000_delete_my_account`** must be applied to the live

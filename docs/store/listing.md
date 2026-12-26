@@ -19,7 +19,7 @@ that gets published:
 |---|---|---|
 | `[BUYER_PHONE]`, `[BUYER_PIN]` | A working buyer account on the live project, already verified | Play Console → App access |
 | `[OWNER_PHONE]`, `[OWNER_PIN]` | A working bakery-owner account, with the bakery open and stocked for the whole review | Play Console → App access |
-| `[REVIEWER_VERIFICATION_CODE]` | Nothing — number verification is manual by our team, so give the reviewer an account that is already verified | Play Console |
+| `[REVIEWER_VERIFICATION_CODE]` | Nothing — sign-up texts a code to a Palestinian number, so give the reviewer an account that is already verified | Play Console |
 
 Also host `site/` at a public URL (not a PDF), and put that URL in
 Play Console. It is live at
@@ -44,12 +44,6 @@ them that the code does not keep yet (checked 2026-12-01):
 - [ ] **Refunds.** `payments.status` only allows `'paid'`; there is no
   refund path. Terms promise a full wallet refund when the bakery cannot
   hand over.
-- [ ] **Manual number verification matches the app.** The pages say our
-  team verifies the number by contacting the user (`admin_set_verification`
-  in the admin panel). The app's verify screen still says "we will send a
-  code" and `verify_my_wallet` accepts the fixed `1234`. Change that screen
-  to "your number will be verified by our team" (or remove it) before
-  launch, so the app and the policy agree.
 - [ ] **Security data is pruned.** The policy says IP and sign-in attempt
   records are kept only briefly; confirm `auth_rate_limits` and the login
   lock rows are cleaned up.
@@ -244,9 +238,8 @@ screenshots are accepted.
 
 Give Play two working accounts on the live project, with instructions:
 
-- Buyer: phone `[BUYER_PHONE]`, PIN `[BUYER_PIN]`, already verified. Number
-  verification is a manual support action (`admin_set_verification`), so hand
-  Play an account that is already verified rather than a code.
+- Buyer: phone `[BUYER_PHONE]`, PIN `[BUYER_PIN]`, already verified. Sign-up
+  texts a code to a Palestinian number, which a reviewer cannot receive.
 - Payment: tell the reviewer to choose cash on pickup.
 - Bakery owner: phone `[OWNER_PHONE]`, PIN `[OWNER_PIN]`.
 

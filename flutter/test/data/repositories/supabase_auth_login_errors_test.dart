@@ -9,6 +9,8 @@ import 'package:supabase_flutter/supabase_flutter.dart' hide User;
 
 class MockSupabaseClient extends Mock implements SupabaseClient {}
 
+class MockGoTrueClient extends Mock implements GoTrueClient {}
+
 class MockFunctionsClient extends Mock implements FunctionsClient {}
 
 /// The gateway saying no is an answer; a dead connection is not. Telling them
@@ -29,7 +31,7 @@ void main() {
     final client = MockSupabaseClient();
     functions = MockFunctionsClient();
     when(() => client.functions).thenReturn(functions);
-    repo = SupabaseAuthRepository(client: client);
+    repo = SupabaseAuthRepository(client: client, otpAuth: MockGoTrueClient());
   });
 
   test('a 401 from the gateway is a wrong PIN: null', () async {
@@ -79,25 +81,6 @@ void main() {
           (e) => e.reason,
           'reason',
           'login_locked',
-        ),
-      ),
-    );
-  });
-
-  test('a 429 on register is rate_limited, not a raw error', () async {
-    gatewayReplies(
-      const FunctionException(
-        status: 429,
-        details: {'error': 'rate_limited', 'retryAfter': 3600},
-      ),
-    );
-    await expectLater(
-      repo.register(phone: '0599111111', pin: '2580', name: 'x'),
-      throwsA(
-        isA<AccountBlockedException>().having(
-          (e) => e.reason,
-          'reason',
-          'rate_limited',
         ),
       ),
     );

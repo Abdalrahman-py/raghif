@@ -7,7 +7,8 @@ class AccountBlockedException implements Exception {
   const AccountBlockedException(this.reason);
 
   /// `account_disabled`, `store_archived`, `login_locked` (too many wrong
-  /// PINs) or `rate_limited` (too many sign-ups from one network).
+  /// PINs), `rate_limited` (too many sign-ups from one network), or for a
+  /// sign-up code `wrong_code` / `code_expired`.
   final String reason;
 
   @override
@@ -34,6 +35,34 @@ enum ChangePinResult {
     'invalid_pin' => invalidPin,
     'same_pin' => samePin,
     _ => notAllowed,
+  };
+}
+
+/// What the server said about a texted code (sign-up or forgotten PIN).
+enum SmsCodeResult {
+  ok,
+  wrongCode,
+  expiredCode,
+  weakPin,
+  notRegistered,
+  alreadyRegistered,
+  tooMany,
+  accountDisabled,
+  storeArchived,
+
+  /// The text could not be sent, or any refusal this app does not know.
+  failed;
+
+  static SmsCodeResult fromServer(String? error) => switch (error) {
+    'wrong_code' => wrongCode,
+    'code_expired' => expiredCode,
+    'weak_pin' || 'invalid_pin' => weakPin,
+    'phone_not_found' || 'invalid_phone' => notRegistered,
+    'phone already registered' => alreadyRegistered,
+    'rate_limited' => tooMany,
+    'account_disabled' => accountDisabled,
+    'store_archived' => storeArchived,
+    _ => failed,
   };
 }
 
@@ -66,10 +95,13 @@ abstract class AuthRepository {
     required String name,
   });
 
+  /// [code] is the one [requestCode] texted. Throws [AccountBlockedException]
+  /// with `wrong_code` or `code_expired` when it is refused.
   Future<UserModel> register({
     required String phone,
     required String pin,
     required String name,
+    required String code,
   });
 
   /// Only the name is editable here; the phone number is changed by support.
@@ -80,6 +112,23 @@ abstract class AuthRepository {
   /// refused. Throws when the server could not be reached.
   Future<ChangePinResult> changePin({
     required String currentPin,
+    required String newPin,
+  });
+
+  /// Texts a code to [phone]: to choose a new PIN, or with [signUp] to prove
+  /// the number before [register]. `retryAfter` is how many
+  /// seconds until another code may be asked for. Throws when the server could
+  /// not be reached.
+  Future<({SmsCodeResult result, int retryAfter})> requestCode(
+    String phone, {
+    bool signUp = false,
+  });
+
+  /// Sets [newPin] if [code] is the one texted to [phone]. Does not sign in.
+  /// Throws when the server could not be reached.
+  Future<SmsCodeResult> confirmPinReset({
+    required String phone,
+    required String code,
     required String newPin,
   });
 

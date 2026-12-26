@@ -80,26 +80,32 @@ cover product intent.
 ## Sign-in (read before touching auth-gateway)
 
 - Sign-in is phone number + PIN. The phone is also the Jawwal Pay wallet number and the only uniqueness key; there is no national ID anywhere. `login-pin` goes through `login_attempt(phone, pin)` (service role only): 5 wrong PINs lock the account for 15 minutes (429 `login_locked`). The old `verify_pin_and_get_profile` (no limit) was dropped; never add a sign-in path that skips `login_attempt`.
-- There is **no code/OTP sign-in**. `otp-request`/`otp-confirm` return 410 on purpose: with no SMS gateway a code can only be shown to the requester, which is an account takeover. A forgotten PIN is reset by support in the admin panel (`admin_set_pin`, which also clears the lock). Reintroduce a code path only with a real gateway that delivers the code out of band.
+- Texted codes are Supabase Auth's own phone OTP: the app calls `signInWithOtp` / `verifyOTP` on a separate in-memory client, and Auth makes, stores and checks the code. Auth's Send SMS hook (`functions/send-sms`, `verify_jwt = false`, Standard Webhooks signature) delivers it through TweetSMS (`functions/_shared/tweetsms.ts`, docs at `https://www.tweetsms.ps/new_dashboard/docs.html`).
+  - `/auth/v1/otp` is public, so the hook is the only gate nobody can go around: 05[69] numbers only, no number changes, no blocked accounts or administrators, 3 texts a day per phone and 100 a day in all (`sms_send_allowed`). Refusals are HTTP 200 with `{error}`; never answer 429/503 with `retry-after`, Auth would retry and text twice. The hook must answer within 5 seconds.
+  - Sign-up: `register` needs the session of a code entered in the last 10 minutes (`auth-gateway/phone_proof.ts`), takes the number from it, and creates the account as `verified`. It must replace the auth user's email and password first: anyone can start a sign-up on someone else's number with their own password.
+  - Forgotten PIN: `pin-reset` needs the same proof, sets the PIN and ends every session; the app then uses `login-pin`. Support can still reset a PIN in the admin panel.
+  - `auth.users.phone` follows `profiles.phone` through the `profiles_sync_auth_phone` trigger. Change the number in `profiles` only.
+  - The app offers no code sign-in, but Auth itself accepts one: whoever receives a number's texts can open its account (the same power as a PIN reset). `otp-request`/`otp-confirm` return 410 so old builds fail closed. Never return or log a code.
+  - Auth does not count wrong guesses per code. Protection is 8 digits (the hook refuses any other length), 10 minutes, and Auth's per-IP verify limit. Do not shorten the code.
+  - Dashboard (not in the repo): "Allow new users to sign up" on, Phone provider on, phone confirmations on, OTP length 8, OTP expiry 600 s, Send SMS hook on. Do not `supabase config push`; `config.toml` does not hold these.
+  - Secrets: `TWEETSMS_API_KEY`, `TWEETSMS_SENDER` (an Active sender name), `SEND_SMS_HOOK_SECRET`. Every send costs a credit: never retry one automatically, and test with a fake fetch.
+  - Deploy order: migration, TweetSMS secrets, `send-sms` and `auth-gateway`, the hook (its secret comes from the dashboard, then goes into `SEND_SMS_HOOK_SECRET`), OTP length and expiry, the Phone provider last so `/otp` is never open without the hook, then the app. **Not live yet** (2026-12-26).
 
 ## Known open issues — decide explicitly, do not drift into them
 
 - The phone number is support-only: `update_my_profile(name)` takes no phone.
   Because the phone is the login name and the wallet, a number change must stay
-  a support action until an SMS code to the new number exists.
+  a support action until it is confirmed by an SMS code to the new number.
 - `register` answers `phone already registered` (409) and `check-availability`
   tells anyone whether a number has an account. Both are rate-limited in
   `auth-gateway` through `auth_rate_hit` (fixed windows in
-  `auth_rate_limits`, keyed by the first `x-forwarded-for` hop and, for
-  `register`, the phone). The IP key is spoofable if the edge proxy appends to
+  `auth_rate_limits`, keyed by the first `x-forwarded-for` hop). The IP key is spoofable if the edge proxy appends to
   that header; limits are loose because carrier NAT shares addresses.
-- Buyer verification is not built yet. `verify_my_wallet` (fixed code `1234`)
-  and the app's verification screen were removed in `20261201155000`: buyers
-  book while `verification_status = 'pending'`, and nothing checks the status.
-  The owner wants verification later in the admin backend (`admin_*`
-  migrations, `functions/admin-api`): an admin approves a new account, or texts
-  a code from their own phone. `admin_set_verification` already sets the
-  column. Do not reintroduce a client-side or fixed-code check.
+- Buyer verification is the sign-up code (see Sign-in). Accounts from before it
+  stay `verification_status = 'pending'`, and nothing checks the status yet.
+  `admin_set_verification` sets it by hand. Do not reintroduce a client-side or
+  fixed-code check (`verify_my_wallet`, code `1234`, removed in
+  `20261201155000`).
 - Booking is closed until the Jawwal Pay API is connected (owner's decision,
   2026-12-01): a receipt exists only for a booking prepaid through Jawwal Pay,
   and there is no cash at pickup. The app's buy button only says booking opens

@@ -19,6 +19,23 @@ Workflow rules this changelog lives by:
 
 ## [Unreleased]
 
+### Added — 2026-12-26 — SMS codes for sign-up and forgotten PIN (TweetSMS)
+
+- Sign-up has a fourth step: an 8-digit code texted to the phone. The server
+  creates no account without it, so older app builds can no longer register.
+- "Forgot PIN" texts a code and lets the person choose a new PIN, instead of
+  only pointing to support. Old sessions end; support stays one tap away.
+- Supabase Auth makes and checks the codes. The new `send-sms` function (Auth's
+  Send SMS hook) delivers them through TweetSMS and enforces the limits: 3 texts
+  a day per phone and 100 a day in all.
+- Migration `20261226120000_supabase_phone_otp` (auth phone follows the profile
+  phone, `sms_send_allowed`); `auth-gateway` `register` and new `pin-reset`
+  require the code's session; new secrets `TWEETSMS_API_KEY`,
+  `TWEETSMS_SENDER` and `SEND_SMS_HOOK_SECRET`.
+- Privacy policy and terms name the SMS provider and the code check.
+- Deploy order: migration, TweetSMS secrets, both functions, the Send SMS hook
+  and its secret, OTP length and expiry, the Phone provider, then the app.
+
 ### Changed — 2026-12-09 — AGENTS.md lists every hold release path
 
 - AGENTS.md Elias section now names all three ways a pending hold gives its

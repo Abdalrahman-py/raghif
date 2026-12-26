@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:raghif/core/i18n/strings.dart';
 import 'package:raghif/core/theme/app_theme.dart';
 import 'package:raghif/domain/models/store_list_entry.dart';
 import 'package:raghif/domain/models/store_model.dart';
 import 'package:raghif/domain/models/user_model.dart';
 import 'package:raghif/features/account/account_screen.dart';
 import 'package:raghif/features/auth/bloc/auth_bloc.dart';
+import 'package:raghif/features/auth/forgot_pin_screen.dart';
 import 'package:raghif/features/queue/buyer_stores_home.dart';
 
 import '../support/fake_auth_repository.dart';
@@ -50,6 +52,23 @@ void main() {
     );
     expect(tester.takeException(), isNull);
     expect(find.text('أحمد ناصر'), findsOneWidget);
+  });
+
+  testWidgets('forgotten PIN screen fits at 2x text', (tester) async {
+    await pump(
+      tester,
+      ForgotPinScreen(
+        phone: '0599111111',
+        authRepository: FakeAuthRepository(),
+      ),
+    );
+    await tester.ensureVisible(find.text(Strings.sendOtp));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.sendOtp));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text(Strings.saveNewPin), findsOneWidget);
+    await tester.pumpWidget(const SizedBox()); // stops the resend countdown
   });
 
   testWidgets('stale bakery list banner fits at 2x text', (tester) async {
