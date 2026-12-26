@@ -32,8 +32,12 @@ void main() {
         phone: any(named: 'phone'),
         pin: any(named: 'pin'),
         name: any(named: 'name'),
+        code: any(named: 'code'),
       ),
     ).thenAnswer((_) async => created);
+    when(
+      () => repo.requestCode(any(), signUp: true),
+    ).thenAnswer((_) async => (result: SmsCodeResult.ok, retryAfter: 60));
   });
 
   tearDown(() async {
@@ -46,7 +50,9 @@ void main() {
     await tester.pumpWidget(
       BlocProvider<AuthBloc>.value(
         value: bloc,
-        child: MaterialApp(home: RegistrationScreen(storeName: storeName)),
+        child: MaterialApp(
+          home: RegistrationScreen(storeName: storeName, authRepository: repo),
+        ),
       ),
     );
   }
@@ -76,7 +82,7 @@ void main() {
     await next(tester);
   }
 
-  /// Everything typed, the last step (PIN) on screen, ready to submit.
+  /// A valid PIN typed, ready to ask for the code.
   Future<void> reachSubmit(WidgetTester tester) async {
     await reachPin(tester);
     await fill(tester, Strings.pinLabel, '5921');
@@ -88,7 +94,7 @@ void main() {
   ) async {
     await pumpScreen(tester, storeName: 'مخبز الأمل');
 
-    expect(find.text(Strings.stepOf(1, 3)), findsOneWidget);
+    expect(find.text(Strings.stepOf(1, 4)), findsOneWidget);
     expect(find.text(Strings.stepNameTitle), findsOneWidget);
     expect(fieldByLabel(Strings.nameLabel), findsOneWidget);
     expect(fieldByLabel(Strings.phoneLabel), findsNothing);
@@ -103,7 +109,7 @@ void main() {
     await next(tester);
 
     expect(find.text(Strings.nameRequired), findsOneWidget);
-    expect(find.text(Strings.stepOf(1, 3)), findsOneWidget);
+    expect(find.text(Strings.stepOf(1, 4)), findsOneWidget);
   });
 
   testWidgets('the phone must be a Jawwal Pay number', (tester) async {
@@ -115,7 +121,7 @@ void main() {
       await fill(tester, Strings.phoneLabel, bad);
       await next(tester);
       expect(find.text(Strings.phoneInvalid), findsOneWidget);
-      expect(find.text(Strings.stepOf(2, 3)), findsOneWidget);
+      expect(find.text(Strings.stepOf(2, 4)), findsOneWidget);
     }
   });
 
@@ -127,50 +133,99 @@ void main() {
 
     await fill(tester, Strings.pinLabel, '1234');
     await fill(tester, Strings.confirmPinLabel, '1234');
-    await next(tester, label: Strings.registerButton);
+    await next(tester);
     expect(find.text(Strings.pinTooWeak), findsOneWidget);
 
     await fill(tester, Strings.pinLabel, '7777');
     await fill(tester, Strings.confirmPinLabel, '7777');
-    await next(tester, label: Strings.registerButton);
+    await next(tester);
     expect(find.text(Strings.pinTooWeak), findsOneWidget);
 
     await fill(tester, Strings.pinLabel, '5921');
     await fill(tester, Strings.confirmPinLabel, '4321');
-    await next(tester, label: Strings.registerButton);
+    await next(tester);
     expect(find.text(Strings.pinMismatch), findsOneWidget);
-    expect(find.text(Strings.stepOf(3, 3)), findsOneWidget);
+    expect(find.text(Strings.stepOf(3, 4)), findsOneWidget);
     verifyNever(
       () => repo.register(
         phone: any(named: 'phone'),
         pin: any(named: 'pin'),
         name: any(named: 'name'),
+        code: any(named: 'code'),
       ),
     );
+    verifyNever(() => repo.requestCode(any(), signUp: any(named: 'signUp')));
   });
 
-  testWidgets('the last step submits name, phone and PIN', (tester) async {
+  testWidgets('the texted code is the last step, then everything is sent', (
+    tester,
+  ) async {
     await pumpScreen(tester);
     await reachSubmit(tester);
+    await next(tester);
 
-    expect(find.text(Strings.stepOf(3, 3)), findsOneWidget);
+    verify(() => repo.requestCode('0599111111', signUp: true)).called(1);
+    expect(find.text(Strings.stepOf(4, 4)), findsOneWidget);
+    expect(find.text(Strings.otpSentTo('0599111111')), findsOneWidget);
+
+    await fill(tester, Strings.otpLabel, '12345678');
     await next(tester, label: Strings.registerButton);
 
     verify(
-      () => repo.register(phone: '0599111111', pin: '5921', name: 'أحمد ناصر'),
+      () => repo.register(
+        phone: '0599111111',
+        pin: '5921',
+        name: 'أحمد ناصر',
+        code: '12345678',
+      ),
     ).called(1);
     expect(bloc.state, isA<Authenticated>());
+  });
+
+  testWidgets('a wrong code stays on the code step', (tester) async {
+    when(
+      () => repo.register(
+        phone: any(named: 'phone'),
+        pin: any(named: 'pin'),
+        name: any(named: 'name'),
+        code: any(named: 'code'),
+      ),
+    ).thenThrow(const AccountBlockedException('wrong_code'));
+    await pumpScreen(tester);
+    await reachSubmit(tester);
+    await next(tester);
+    await fill(tester, Strings.otpLabel, '00000000');
+    await next(tester, label: Strings.registerButton);
+
+    expect(find.text(Strings.otpError), findsOneWidget);
+    expect(find.text(Strings.stepOf(4, 4)), findsOneWidget);
+  });
+
+  testWidgets('going back and forth does not text the same number twice', (
+    tester,
+  ) async {
+    await pumpScreen(tester);
+    await reachSubmit(tester);
+    await next(tester);
+    await tester.tap(find.byTooltip(Strings.back));
+    await tester.pumpAndSettle();
+    await next(tester);
+
+    expect(find.text(Strings.stepOf(4, 4)), findsOneWidget);
+    verify(() => repo.requestCode(any(), signUp: true)).called(1);
   });
 
   testWidgets('an already-registered phone sends the person back to it', (
     tester,
   ) async {
-    when(() => repo.phoneExists(any())).thenAnswer((_) async => true);
+    when(() => repo.requestCode(any(), signUp: true)).thenAnswer(
+      (_) async => (result: SmsCodeResult.alreadyRegistered, retryAfter: 0),
+    );
     await pumpScreen(tester);
     await reachSubmit(tester);
-    await next(tester, label: Strings.registerButton);
+    await next(tester);
 
-    expect(find.text(Strings.stepOf(2, 3)), findsOneWidget);
+    expect(find.text(Strings.stepOf(2, 4)), findsOneWidget);
     expect(fieldByLabel(Strings.phoneLabel), findsOneWidget);
     expect(find.text(Strings.phoneAlreadyRegistered), findsOneWidget);
   });
@@ -181,12 +236,12 @@ void main() {
     await pumpScreen(tester);
     await fill(tester, Strings.nameLabel, 'أحمد ناصر');
     await next(tester);
-    expect(find.text(Strings.stepOf(2, 3)), findsOneWidget);
+    expect(find.text(Strings.stepOf(2, 4)), findsOneWidget);
 
     await tester.tap(find.byTooltip(Strings.back));
     await tester.pumpAndSettle();
 
-    expect(find.text(Strings.stepOf(1, 3)), findsOneWidget);
+    expect(find.text(Strings.stepOf(1, 4)), findsOneWidget);
     final name = tester.widget<TextField>(fieldByLabel(Strings.nameLabel));
     expect(name.controller!.text, 'أحمد ناصر');
   });

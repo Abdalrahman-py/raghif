@@ -32,7 +32,11 @@ void main() {
     fcm = MockFcmService();
     when(() => client.auth).thenReturn(auth);
     when(() => auth.signOut()).thenAnswer((_) async {});
-    repo = SupabaseAuthRepository(client: client, fcmService: fcm);
+    repo = SupabaseAuthRepository(
+      client: client,
+      otpAuth: MockGoTrueClient(),
+      fcmService: fcm,
+    );
   });
 
   test('logout detaches the FCM token before the session goes away', () async {

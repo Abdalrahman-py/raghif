@@ -107,7 +107,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(RegistrationScreen), findsOneWidget);
-    expect(find.text(Strings.stepOf(1, 3)), findsOneWidget);
+    expect(find.text(Strings.stepOf(1, 4)), findsOneWidget);
     expect(find.textContaining(stores.first.name), findsWidgets);
   });
 

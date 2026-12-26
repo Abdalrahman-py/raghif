@@ -50,6 +50,34 @@ class FakeAuthRepository implements AuthRepository {
     return changePinResult;
   }
 
+  /// What the forgotten-PIN calls answer, and what they were asked.
+  SmsCodeResult codeRequestResult = SmsCodeResult.ok;
+  SmsCodeResult pinResetConfirmResult = SmsCodeResult.ok;
+  final List<String> codeRequests = [];
+  ({String phone, String code, String newPin})? lastPinReset;
+
+  @override
+  Future<({SmsCodeResult result, int retryAfter})> requestCode(
+    String phone, {
+    bool signUp = false,
+  }) async {
+    if (failWith != null) throw failWith!;
+    codeRequests.add(phone);
+    return (result: codeRequestResult, retryAfter: 60);
+  }
+
+  @override
+  Future<SmsCodeResult> confirmPinReset({
+    required String phone,
+    required String code,
+    required String newPin,
+  }) async {
+    if (failWith != null) throw failWith!;
+    lastPinReset = (phone: phone, code: code, newPin: newPin);
+    if (pinResetConfirmResult == SmsCodeResult.ok) requiredPin = newPin;
+    return pinResetConfirmResult;
+  }
+
   @override
   Future<UserModel?> login({required String phone, required String pin}) async {
     if (failWith != null) throw failWith!;
@@ -85,6 +113,7 @@ class FakeAuthRepository implements AuthRepository {
     required String phone,
     required String pin,
     required String name,
+    required String code,
   }) async => UserModel(id: 'user-registered', phone: phone, name: name);
 
   @override

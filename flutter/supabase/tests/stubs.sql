@@ -8,7 +8,11 @@ create role service_role nologin bypassrls;
 create schema extensions;
 create extension pgcrypto schema extensions;
 create schema auth;
-create table auth.users (id uuid primary key);
+create table auth.users (
+  id uuid primary key,
+  phone text unique,
+  phone_confirmed_at timestamptz
+);
 -- Deleting a row here is how the admin panel signs someone out everywhere.
 create table auth.sessions (
   id uuid primary key default gen_random_uuid(),

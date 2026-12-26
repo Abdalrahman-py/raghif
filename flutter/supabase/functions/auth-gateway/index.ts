@@ -1,14 +1,14 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { phoneProof } from "./phone_proof.ts";
 
 // Custom phone-number + PIN auth on top of Supabase Auth. PIN verification
 // and profile creation happen in Postgres (service-role-only RPCs — see
 // migration `auth_gateway_rpcs`). A session is minted by generating a
 // magic-link token for a synthetic, never-emailed address and immediately
-// redeeming it server-side (`generateLink` + `verifyOtp`) — this sidesteps
-// the still-unresolved real SMS/OTP gateway (spec.md open question) while
-// still producing a real Supabase session with a genuine `auth.uid()` for
-// RLS. See docs/supabase-migration-plan.md.
+// redeeming it server-side (`generateLink` + `verifyOtp`), so a PIN sign-in
+// needs no email or SMS and still gives a real session with a genuine
+// `auth.uid()` for RLS. See docs/supabase-migration-plan.md.
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -17,11 +17,10 @@ const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
   auth: { autoRefreshToken: false, persistSession: false },
 });
 
-// There is deliberately no code-based sign-in ("forgot PIN" by SMS/OTP): with no
-// SMS gateway a code can only be shown to the person asking, which lets anyone
-// who knows a phone number in. A forgotten PIN is reset by support through the
-// admin panel until a real gateway exists. `otp-request` / `otp-confirm` answer
-// 410 so an old app build fails closed.
+// Texted codes are made and checked by Supabase Auth, not here (the send-sms
+// hook delivers them). `register` and `pin-reset` require the session Auth
+// issues for a code entered in the last 10 minutes (phone_proof.ts).
+// `otp-request` / `otp-confirm` answer 410 so an old app build fails closed.
 
 // PINs that are trivial to guess are refused at registration, the same list
 // `change_my_pin` uses in the database.
@@ -149,6 +148,16 @@ async function overLimit(bucket: string, max: number, windowSeconds: number): Pr
   return data === false;
 }
 
+/** Nobody signs in with a password; long and mixed enough for any policy. */
+const unusablePassword = () => `${crypto.randomUUID()}Aa1!`;
+
+async function proofOf(req: Request) {
+  return await phoneProof(req.headers.get("authorization"), async (jwt) => {
+    const { data, error } = await admin.auth.getUser(jwt);
+    return error ? null : data.user;
+  });
+}
+
 function rateLimited(retryAfter: number) {
   return json({ error: "rate_limited", retryAfter }, 429);
 }
@@ -186,18 +195,15 @@ Deno.serve(async (req: Request) => {
       }
 
       case "register": {
-        const { phone, pin, name } = body;
-        if (!phone || !pin || !name) {
-          return json({ error: "missing required fields" }, 400);
-        }
-        // The phone number is also the Jawwal Pay wallet number.
-        if (typeof phone !== "string" || !/^05[69][0-9]{7}$/.test(phone)) {
-          return json({ error: "invalid_phone" }, 400);
-        }
+        // The number comes from the proven session, never from the body.
+        const proof = await proofOf(req);
+        if (!proof) return json({ error: "code_expired" }, 401);
+        const { user, phone } = proof;
+        const { pin, name } = body;
+        if (!pin || !name) return json({ error: "missing required fields" }, 400);
         const problem = pinProblem(pin);
         if (problem) return json({ error: problem }, 400);
         if (ip && await overLimit(`reg:ip:${ip}`, 20, 3600)) return rateLimited(3600);
-        if (await overLimit(`reg:phone:${phone}`, 5, 3600)) return rateLimited(3600);
         const { data: taken, error: takenError } = await admin.rpc(
           "check_availability",
           { p_phone: phone },
@@ -208,45 +214,65 @@ Deno.serve(async (req: Request) => {
         if (takenRow?.phone_exists) {
           return json({ error: "phone already registered" }, 409);
         }
-        const { data: created, error: createError } = await admin.auth.admin
-          .createUser({
-            email: `u-${crypto.randomUUID()}@raghif.internal`,
-            email_confirm: true,
-          });
-        if (createError || !created?.user) {
-          throw new Error(createError?.message ?? "failed to create account");
+        // PIN sign-in mints its session through this address (mintSession).
+        // Anyone may have started a sign-up on this number at Auth's public
+        // endpoint with a password of their own. Replacing email and password
+        // before the profile exists shuts them out; Auth also ends every
+        // session of the user, so a failure after this needs a new code.
+        const email = `u-${crypto.randomUUID()}@raghif.internal`;
+        const { error: claimError } = await admin.auth.admin.updateUserById(
+          user.id,
+          { email, email_confirm: true, password: unusablePassword() },
+        );
+        if (claimError) throw new Error(claimError.message);
+        // Role is never taken from client input: self-registration is always
+        // 'buyer'.
+        const { data: profile, error: profileError } = await admin.rpc(
+          "create_profile",
+          {
+            p_id: user.id,
+            p_phone: phone,
+            p_pin: pin,
+            p_name: name,
+            p_verification_status: "verified",
+          },
+        );
+        if (profileError || !hasId(profile)) {
+          throw new Error(profileError?.message ?? "failed to create profile");
         }
+        const session = await mintSession(email);
+        return json({
+          accessToken: session.access_token,
+          refreshToken: session.refresh_token,
+          profile: profileResponse(profile),
+        });
+      }
 
-        try {
-          // Role is never taken from client input: self-registration is always
-          // 'buyer'. verification_status stays the 'pending' default until the
-          // wallet number is verified.
-          const { data: profile, error: profileError } = await admin.rpc(
-            "create_profile",
-            {
-              p_id: created.user.id,
-              p_phone: phone,
-              p_pin: pin,
-              p_name: name,
-            },
-          );
-          if (profileError || !hasId(profile)) {
-            throw new Error(profileError?.message ?? "failed to create profile");
-          }
-
-          const session = await mintSession(created.user.email!);
-          return json({
-            accessToken: session.access_token,
-            refreshToken: session.refresh_token,
-            profile: profileResponse(profile),
-          });
-        } catch (inner) {
-          // Roll back the auth user (profile cascade-deletes with it) so the
-          // client can safely retry registration with the same number instead
-          // of getting stuck on an orphaned, session-less account.
-          await admin.auth.admin.deleteUser(created.user.id);
-          throw inner;
+      // Sets a new PIN and ends every session, this one included; the app then
+      // signs in with it through login-pin.
+      case "pin-reset": {
+        const proof = await proofOf(req);
+        if (!proof) return json({ error: "code_expired" }, 401);
+        const problem = pinProblem(body.pin);
+        if (problem) return json({ error: problem }, 400);
+        const blocked = await loginBlock(proof.user.id);
+        if (blocked) return json({ error: blocked }, 403);
+        const { error } = await admin.rpc("admin_set_pin", {
+          p_user: proof.user.id,
+          p_pin: body.pin,
+        });
+        if (error) {
+          if (/user not found/.test(error.message)) return json({ error: "phone_not_found" }, 404);
+          throw new Error(error.message);
         }
+        // Whoever held an open session could have set a password through Auth.
+        // Replacing it also ends every session.
+        const { error: closeError } = await admin.auth.admin.updateUserById(
+          proof.user.id,
+          { password: unusablePassword() },
+        );
+        if (closeError) throw new Error(closeError.message);
+        return json({ ok: true });
       }
 
       case "login-pin": {

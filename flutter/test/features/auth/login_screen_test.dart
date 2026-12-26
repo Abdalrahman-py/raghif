@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:raghif/core/i18n/strings.dart';
 import 'package:raghif/core/theme/app_theme.dart';
 import 'package:raghif/domain/models/user_model.dart';
+import 'package:raghif/domain/repositories/auth_repository.dart';
 import 'package:raghif/features/auth/bloc/auth_bloc.dart';
 import 'package:raghif/features/auth/login_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -215,26 +216,101 @@ void main() {
     expect(find.text(Strings.createAccountLink), findsOneWidget);
   });
 
-  testWidgets('forgot PIN points to support and never shows a code', (
-    tester,
+  Future<(AuthBloc, FakeAuthRepository)> openForgotPin(
+    WidgetTester tester,
   ) async {
-    final bloc = await pumpLogin(tester);
+    final repo = FakeAuthRepository(users: const [buyer])..requiredPin = '5555';
+    final bloc = AuthBloc(authRepository: repo);
+    addTearDown(bloc.close);
+    await tester.pumpWidget(
+      BlocProvider<AuthBloc>.value(
+        value: bloc,
+        child: MaterialApp(
+          theme: AppTheme.light,
+          builder: (context, child) =>
+              Directionality(textDirection: TextDirection.rtl, child: child!),
+          home: LoginScreen(authRepository: repo),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
     await reachPinStep(tester);
-
     await tester.tap(find.text(Strings.forgotPin));
     await tester.pumpAndSettle();
+    return (bloc, repo);
+  }
 
-    expect(find.text(Strings.forgotPinTitle), findsOneWidget);
-    expect(find.text(Strings.forgotPinBody), findsOneWidget);
-    // No second sign-in route: still signed out, no code anywhere.
-    expect(bloc.state, isNot(isA<Authenticated>()));
-    expect(find.textContaining('4821'), findsNothing);
-
-    await tester.tap(find.text(Strings.ok));
+  Future<void> tapText(WidgetTester tester, String text) async {
+    await tester.ensureVisible(find.text(text));
     await tester.pumpAndSettle();
-    expect(find.text(Strings.forgotPinTitle), findsNothing);
+    await tester.tap(find.text(text));
+    await tester.pumpAndSettle();
+  }
 
+  testWidgets('forgot PIN texts a code, then signs in with the new PIN', (
+    tester,
+  ) async {
+    final (bloc, repo) = await openForgotPin(tester);
+
+    // Opening the screen costs nothing; support stays within reach.
+    expect(find.text(Strings.forgotPinBody(buyer.phone)), findsOneWidget);
+    expect(find.text(Strings.contactSupportWhatsapp), findsOneWidget);
+    expect(repo.codeRequests, isEmpty);
+
+    await tapText(tester, Strings.sendOtp);
+    expect(repo.codeRequests, [buyer.phone]);
+
+    // Resending waits for the cooldown.
+    expect(find.text(Strings.resendOtp), findsNothing);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text(Strings.resendOtpIn(59)), findsOneWidget);
+
+    await tester.enterText(fieldByLabel(Strings.otpLabel), '12345678');
+    await tester.enterText(fieldByLabel(Strings.newPinLabel), '5921');
+    await tester.enterText(fieldByLabel(Strings.confirmPinLabel), '5921');
+    await tapText(tester, Strings.saveNewPin);
+
+    expect(repo.lastPinReset, (
+      phone: buyer.phone,
+      code: '12345678',
+      newPin: '5921',
+    ));
+    expect(bloc.state, isA<Authenticated>());
     await unmount(tester);
+  });
+
+  testWidgets('a wrong code is said so and a weak PIN is never sent', (
+    tester,
+  ) async {
+    final (bloc, repo) = await openForgotPin(tester);
+    repo.pinResetConfirmResult = SmsCodeResult.wrongCode;
+    await tapText(tester, Strings.sendOtp);
+
+    await tester.enterText(fieldByLabel(Strings.otpLabel), '00000000');
+    await tester.enterText(fieldByLabel(Strings.newPinLabel), '1234');
+    await tester.enterText(fieldByLabel(Strings.confirmPinLabel), '1234');
+    await tapText(tester, Strings.saveNewPin);
+    expect(find.text(Strings.pinTooWeak), findsOneWidget);
+    expect(repo.lastPinReset, isNull);
+
+    await tester.enterText(fieldByLabel(Strings.newPinLabel), '5921');
+    await tester.enterText(fieldByLabel(Strings.confirmPinLabel), '5921');
+    await tapText(tester, Strings.saveNewPin);
+    expect(find.text(Strings.otpError), findsOneWidget);
+    expect(bloc.state, isNot(isA<Authenticated>()));
+    await unmount(tester);
+  });
+
+  testWidgets('a text that could not be sent stays on the send step', (
+    tester,
+  ) async {
+    final (_, repo) = await openForgotPin(tester);
+    repo.codeRequestResult = SmsCodeResult.failed;
+    await tapText(tester, Strings.sendOtp);
+
+    expect(find.text(Strings.otpNotSent), findsOneWidget);
+    expect(find.text(Strings.sendOtp), findsOneWidget);
+    expect(fieldByLabel(Strings.otpLabel), findsNothing);
   });
 
   testWidgets(
@@ -284,6 +360,6 @@ void main() {
     await tester.pumpAndSettle();
 
     // The account is created one question at a time.
-    expect(find.text(Strings.stepOf(1, 3)), findsOneWidget);
+    expect(find.text(Strings.stepOf(1, 4)), findsOneWidget);
   });
 }
